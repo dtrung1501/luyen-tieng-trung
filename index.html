@@ -2909,8 +2909,12 @@ document.addEventListener('click', e => {
   else if (e.target.closest('#shWeak')) { if (SPK_REC.on) SPK_REC.stop(); SH.i = shWeakest(); SPI = shItem(); shRender(); }
   else if (e.target.closest('.sh-chip.tap')) { const r = SPI.res, i = +e.target.closest('.sh-chip').dataset.ci; r.fixed = r.fixed || []; r.fixed[i] = !r.fixed[i]; shRender(); }
   else if (e.target.closest('[data-teach]')) {
-    const r = SPI.res, ex = [];
-    r.nn.forEach((p, i) => {
+    const r = SPI.res, ex = [], cx = [];
+    const label = i => r.fixed && r.fixed[i] ? SPI.exp[i] - 1 : r.grades[i] === 'g' ? SPI.exp[i] - 1 : r.grades[i] === 'b' && r.heard && r.heard[i] ? r.heard[i] - 1 : null;
+    (r.cs || []).forEach((c, i) => { if (!c || !c.p || SPI.exp[i] === 5) return; const y = label(i); if (y != null) cx.push({ q: c.p.map(v => +Math.log(v + 1e-4).toFixed(3)), y }); });
+    csTeach(cx);
+    if (r.cs) SPI.syl.forEach((sy, i) => { if (SPI.exp[i] === 5) return; if (r.fixed && r.fixed[i]) csBoost(sy.s + SPI.exp[i], 0.8); else if (r.grades[i] === 'b') csBoost(sy.s + SPI.exp[i], -0.3); });
+    (r.nn || []).forEach((p, i) => {
       if (!p || SPI.exp[i] === 5) return;
       if (r.fixed && r.fixed[i]) ex.push({ f: p.f, y: SPI.exp[i] - 1 });           // learner says: I said the expected tone
       else if (r.grades[i] === 'g') ex.push({ f: p.f, y: SPI.exp[i] - 1 });       // confirmed right
@@ -2978,7 +2982,7 @@ function shResultHtml(r) {
   if (!cmp) return `<div class="fb"><div class="verdict"><span>${PT('Giống giọng sách', 'Match with the book')}: <b>${r.sim ?? '—'}%</b></span></div>${spkSvg(r)}</div>`;
   const syl = SPI.syl || [];
   const chips = chars.map((ch, i) => {
-    const py = syl[i] ? sylPy(syl[i], SPI.exp[i]) : '', cg = r.cs && r.cs[i] && syl[i] ? csGrade(r.cs[i].p, SPI.exp[i], syl[i].t) : null;
+    const py = syl[i] ? sylPy(syl[i], SPI.exp[i]) : '', cg = r.cs && r.cs[i] && syl[i] ? csGrade(r.cs[i].p, SPI.exp[i], syl[i].t, syl[i].s + SPI.exp[i]) : null;
     const ng = cg || (r.nn && syl[i] ? nnGrade(r.nn[i], SPI.exp[i]) : null);
     let c = cmp[i];
     if (ng) {
@@ -2991,13 +2995,13 @@ function shResultHtml(r) {
     if (!c || c.grade === 'x') return `<span class="sh-chip x" title="${PT('không nghe rõ', 'not heard')}">${esc(ch)}<i>${esc(py)}</i><b class="q">?</b></span>`;
     r.grades = r.grades || []; r.grades[i] = c.grade; if (ng) (r.heard = r.heard || [])[i] = ng.heard;
     const fixed = r.fixed && r.fixed[i];
-    return `<span class="sh-chip ${fixed ? 'g' : c.grade}${r.nn && r.nn[i] && SPI.exp[i] !== 5 && !r.taught ? ' tap' : ''}" data-ci="${i}" title="${esc(c.hint)}">${esc(ch)}<i>${esc(py)}</i>${fixed ? `<b class="ok">✓ ${PT('đã sửa', 'fixed')}</b>` : c.hint && c.grade !== 'g' ? `<b>${esc(c.hint)}</b>` : ''}</span>`;
+    return `<span class="sh-chip ${fixed ? 'g' : c.grade}${((r.cs && r.cs[i]) || (r.nn && r.nn[i])) && SPI.exp[i] !== 5 && !r.taught ? ' tap' : ''}" data-ci="${i}" title="${esc(c.hint)}">${esc(ch)}<i>${esc(py)}</i>${fixed ? `<b class="ok">✓ ${PT('đã sửa', 'fixed')}</b>` : c.hint && c.grade !== 'g' ? `<b>${esc(c.hint)}</b>` : ''}</span>`;
   }).join('');
   const gcount = (chips.match(/sh-chip [gmb][ "]/g) || []), graded = gcount, good = gcount.filter(x => x.startsWith('sh-chip g')).length;
   return `<div class="fb ${good === graded.length ? 'ok' : 'no'}"><div class="verdict"><span>${PT(`Đúng thanh ${good}/${graded.length} âm`, `${good}/${graded.length} tones right`)}</span><span class="hint">${PT('Giống tổng thể', 'Overall')}: <b>${r.sim ?? '—'}%</b></span></div>
     ${r.ref && r.st.filter(v => v !== null).length < 0.35 * r.ref.st.filter(v => v !== null).length ? `<div class="hint spk-msg">${PT('Micro thu được rất ít giọng của bạn. Thử đọc to hơn, để điện thoại gần miệng hơn, hoặc chỗ yên tĩnh hơn.', 'Very little of your voice was captured. Speak louder or closer to the mic.')}</div>` : ''}
     <div class="sh-chips">${chips}</div>
-    ${r.taught ? `<div class="hint">✓ ${PT('Đã ghi nhận, cảm ơn! App sẽ chấm sát giọng bạn hơn.', 'Saved, thanks!')}</div>` : r.nn ? `<div class="sh-teach"><span class="hint">${PT('App chấm đúng chưa? Chữ nào bạn đọc đúng mà bị đỏ/vàng thì bấm vào chữ đó, rồi bấm Lưu.', 'Was this right? Tap any character marked wrong that you said correctly, then Save.')}</span><button type="button" class="btn ghost" data-teach>👍 ${PT('Lưu để app học', 'Save so the app learns')}</button></div>` : ''}
+    ${r.taught ? `<div class="hint">✓ ${PT('Đã ghi nhận, cảm ơn! App sẽ chấm sát giọng bạn hơn.', 'Saved, thanks!')}</div>` : (r.nn || r.cs) ? `<div class="sh-teach"><span class="hint">${PT('App chấm đúng chưa? Chữ nào bạn đọc đúng mà bị đỏ/vàng thì bấm vào chữ đó, rồi bấm Lưu.', 'Was this right? Tap any character marked wrong that you said correctly, then Save.')}</span><button type="button" class="btn ghost" data-teach>👍 ${PT('Lưu để app học', 'Save so the app learns')}</button></div>` : ''}
     ${spkSvg(r)}
     <div class="hint">${r.cs ? PT('Thanh từng chữ do mô hình nhận âm Charsiu chấm; gợi ý lên/xuống lấy từ so sánh với giọng sách.', 'Tones graded by the Charsiu phone model; rise/fall hints come from the book voice.') : PT('Thanh từng chữ do bộ nhận thanh học từ ~17.000 âm trong bài khóa chấm.', 'Tones graded by a classifier trained on the textbook audio.')} ${PT('Xanh: đúng · vàng: chưa chắc · đỏ: sai, kèm gợi ý. Đường cam: bạn · xám: sách.', 'Green: right · amber: unsure · red: wrong. Orange: you · grey: book.')}</div></div>`;
 }
@@ -3101,7 +3105,7 @@ function trackResult(chars, exp, grades) {
 function statsHtml() {
   const ts = pp.ts || {}, parts = [1, 2, 3, 4].filter(t => ts[t]).map(t => `${PT('Thanh', 'Tone')} ${t}: <b>${Math.round(ts[t][1] / ts[t][0] * 100)}%</b> <span class="hint">(${ts[t][0]})</span>`);
   const weak = Object.entries(pp.tc || {}).filter(([, v]) => v[0] >= 2 && v[1] / v[0] >= 0.5).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]).slice(0, 8).map(([c]) => c).join(' ');
-  const n = (pp.tl || []).length;
+  const n = Math.max((pp.tl || []).length, (pp.cl || []).length);
   if (!parts.length && !n) return '';
   return `<div class="sh-stats">${parts.length ? `<div>${PT('Tỉ lệ khớp', 'Match rate')}: ${parts.join(' · ')}</div>` : ''}${weak ? `<div>${PT('Chữ hay sai', 'Weak characters')}: <span class="han">${esc(weak)}</span></div>` : ''}${n ? `<div class="hint">${PT(`App đã học ${n} mẫu từ giọng bạn.`, `Learned from ${n} of your examples.`)}</div>` : ''}</div>`;
 }
@@ -3307,8 +3311,36 @@ async function csAnalyse(x, syl) {
   return spans.map((sp, i) => ({ p: csTone(o, phs[i].fin, sp.f), span: sp.all }));
 }
 // Grade from the phone model; a lexical 3rd tone said as 2nd before another 3rd (or kept as 3rd) both pass.
-function csGrade(p, exp, lex) {
+// Personal calibration of the phone model's tone probabilities: p' = softmax(W·log p + b), W starts as the identity
+// and is pulled back toward it, so it only shifts where the learner's confirmed examples disagree with the model.
+function csCal(p) {
+  const c = pp.cw; if (!c) return p;
+  const q = p.map(v => Math.log(v + 1e-4)), z = c.b.map((b, k) => b + q.reduce((s, v, j) => s + c.W[k][j] * v, 0));
+  const mx = Math.max(...z), e = z.map(v => Math.exp(v - mx)), sm = e.reduce((a, b) => a + b, 0); return e.map(v => v / sm);
+}
+function csTeach(ex) {
+  if (!ex.length) return;
+  pp.cl = (pp.cl || []).concat(ex).slice(-800);
+  const I = k => [0, 1, 2, 3, 4].map(j => +(j === k)), W = (pp.cw ? pp.cw.W : [0, 1, 2, 3, 4].map(I)).map(r => r.slice()), b = pp.cw ? pp.cw.b.slice() : [0, 0, 0, 0, 0];
+  const lam = 0.01, lr = 0.3, m = pp.cl.length;
+  for (let ep = 0; ep < 80; ep++) {
+    const gW = W.map(r => r.map(() => 0)), gb = [0, 0, 0, 0, 0];
+    for (const e of pp.cl) {
+      const z = b.map((bb, k) => bb + e.q.reduce((s, v, j) => s + W[k][j] * v, 0)), mx = Math.max(...z), ex2 = z.map(v => Math.exp(v - mx)), sm = ex2.reduce((x, y) => x + y, 0);
+      ex2.forEach((v, k) => { const g = v / sm - (k === e.y ? 1 : 0); gb[k] += g; e.q.forEach((qv, j) => gW[k][j] += g * qv); });
+    }
+    for (let k = 0; k < 5; k++) { b[k] -= lr * (gb[k] / m + lam * b[k]); for (let j = 0; j < 5; j++) W[k][j] -= lr * (gW[k][j] / m + lam * (W[k][j] - (k === j))); }
+  }
+  pp.cw = { W: W.map(r => r.map(v => +v.toFixed(4))), b: b.map(v => +v.toFixed(4)) };
+  pSave();
+}
+// Per-syllable memory: each "I said this right" on (syllable, tone) makes the model more lenient there next time;
+// accepting a red mark there makes it a bit stricter again.
+function csBoost(key, d) { pp.cb = pp.cb || {}; pp.cb[key] = Math.max(-1, Math.min(3, (pp.cb[key] || 0) + d)); }
+function csGrade(p, exp, lex, key) {
   if (!p || exp === 5) return null;
+  p = csCal(p);
+  const bo = key && pp.cb && pp.cb[key]; if (bo) { p = p.slice(); p[exp - 1] *= Math.exp(bo); if (lex === 3 && exp !== 3) p[2] *= Math.exp(bo); }
   const best = p.indexOf(Math.max(...p)) + 1, pe = Math.max(p[exp - 1], lex === 3 ? p[2] : 0), r = pe / p[best - 1];
   return { grade: r < CS_TH[0] ? 'b' : r < CS_TH[1] ? 'm' : 'g', heard: best, r };
 }
