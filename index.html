@@ -446,6 +446,10 @@ details.gpt summary::-webkit-details-marker { display: none; }
 .sh-chip { display: inline-flex; flex-direction: column; align-items: center; border-radius: 8px; padding: 2px 6px; font-size: 20px; border: 1px solid var(--line); }
 .sh-chip i { font-size: 11.5px; font-style: normal; }
 .sh-chip b { font-size: 10.5px; font-weight: 600; color: #d33; }
+.sh-chip b.ok { color: #1a8f4a; }
+.sh-chip.tap { cursor: pointer; }
+.sh-teach { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0; }
+.sh-stats { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 10px 0; font-size: 14px; line-height: 1.7; }
 .sh-chip.g { background: rgba(26,143,74,.12); border-color: #1a8f4a; }
 .sh-chip.m { background: rgba(200,138,0,.12); border-color: #c88a00; }
 .sh-chip.b { background: rgba(221,51,51,.12); border-color: #d33; }
@@ -2856,7 +2860,9 @@ function shRender(msg) {
     <div class="spk-level"><i id="spLevel"></i></div>
     ${msg ? `<div class="hint spk-msg">${msg}</div>` : ''}
     ${r ? shResultHtml(r) : ''}
+    ${statsHtml()}
     <div class="actions" style="justify-content:space-between"><button type="button" class="btn ghost" id="shPrev"${SH.i ? '' : ' disabled'}>← ${PT('Câu trước', 'Previous')}</button><button type="button" class="btn ghost" id="shNext"${SH.i < SH.list.length - 1 ? '' : ' disabled'}>${PT('Câu sau', 'Next')} →</button></div>
+    ${pp.tc && Object.keys(pp.tc).length ? `<div class="actions"><button type="button" class="btn ghost" id="shWeak">🎯 ${PT('Câu có chữ hay sai', 'Sentence with weak characters')}</button></div>` : ''}
     <div class="hint">${PT('Câu dài thì việc tách từng âm có thể lệch; xem thêm đường cao độ và % giống giọng sách.', 'Long sentences may be split imperfectly; also look at the pitch lines and the match %.')}</div>`;
 }
 async function shAnalyse(x) {
@@ -2874,6 +2880,7 @@ async function shAnalyse(x) {
   }
   try { const rx = await it.ref(); const r0 = analyse(rx, n); res.ref = analyse(rx, n, baseFrom(r0.med, exp) || r0.med); res.sim = shapeScore(res.st, res.ref.st); res.cmp = alignCompare(res, res.ref); } catch (e) {}
   it.res = res; if (SPI === it) shRender();
+  if (res.grades && it.syl) trackResult([...it.han], it.exp, res.grades);
 }
 async function shMic() {
   if (SPK_REC.on) return SPK_REC.stop();
@@ -2890,6 +2897,19 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#tShadow')) return;
   if (e.target.closest('#shPlay')) { const c = SH.list[SH.i]; tPlayFrom(c.t0, c.t1); }
   else if (e.target.closest('#shMic')) shMic();
+  else if (e.target.closest('#shWeak')) { if (SPK_REC.on) SPK_REC.stop(); SH.i = shWeakest(); SPI = shItem(); shRender(); }
+  else if (e.target.closest('.sh-chip.tap')) { const r = SPI.res, i = +e.target.closest('.sh-chip').dataset.ci; r.fixed = r.fixed || []; r.fixed[i] = !r.fixed[i]; shRender(); }
+  else if (e.target.closest('[data-teach]')) {
+    const r = SPI.res, ex = [];
+    r.nn.forEach((p, i) => {
+      if (!p || SPI.exp[i] === 5) return;
+      if (r.fixed && r.fixed[i]) ex.push({ f: p.f, y: SPI.exp[i] - 1 });           // learner says: I said the expected tone
+      else if (r.grades[i] === 'g') ex.push({ f: p.f, y: SPI.exp[i] - 1 });       // confirmed right
+      else if (r.grades[i] === 'b' && r.heard && r.heard[i]) ex.push({ f: p.f, y: r.heard[i] - 1 }); // confirmed wrong: what was heard
+    });
+    if (r.fixed) r.fixed.forEach((v, i) => { if (v) { const c = (pp.tc || {})[[...SPI.han][i]]; if (c && c[1]) c[1]--; const t = (pp.ts || {})[SPI.exp[i]]; if (t && r.grades[i] !== 'g') t[1]++; } });
+    r.taught = true; teach(ex); shRender();
+  }
   else if (e.target.closest('#shPrev')) { if (SPK_REC.on) SPK_REC.stop(); SH.i = Math.max(0, SH.i - 1); SPI = shItem(); shRender(); }
   else if (e.target.closest('#shNext')) { if (SPK_REC.on) SPK_REC.stop(); SH.i = Math.min(SH.list.length - 1, SH.i + 1); SPI = shItem(); shRender(); }
 });
@@ -2960,11 +2980,15 @@ function shResultHtml(r) {
     }
     if (syl[i] && SPI.exp[i] === 5) return `<span class="sh-chip n">${esc(ch)}<i>${esc(py)}</i></span>`;
     if (!c) return `<span class="sh-chip x">${esc(ch)}<i>${esc(py)}</i></span>`;
-    return `<span class="sh-chip ${c.grade}" title="${esc(c.hint)}">${esc(ch)}<i>${esc(py)}</i>${c.hint && c.grade !== 'g' ? `<b>${esc(c.hint)}</b>` : ''}</span>`;
+    r.grades = r.grades || []; r.grades[i] = c.grade; if (ng) (r.heard = r.heard || [])[i] = ng.heard;
+    const fixed = r.fixed && r.fixed[i];
+    return `<span class="sh-chip ${fixed ? 'g' : c.grade}${r.nn && r.nn[i] && SPI.exp[i] !== 5 && !r.taught ? ' tap' : ''}" data-ci="${i}" title="${esc(c.hint)}">${esc(ch)}<i>${esc(py)}</i>${fixed ? `<b class="ok">✓ ${PT('đã sửa', 'fixed')}</b>` : c.hint && c.grade !== 'g' ? `<b>${esc(c.hint)}</b>` : ''}</span>`;
   }).join('');
   const gcount = (chips.match(/sh-chip [gmb]"/g) || []), graded = gcount, good = gcount.filter(x => x.includes(' g"')).length;
   return `<div class="fb ${good === graded.length ? 'ok' : 'no'}"><div class="verdict"><span>${PT(`Khớp giọng sách ${good}/${graded.length} âm`, `${good}/${graded.length} syllables match the book`)}</span><span class="hint">${PT('Giống tổng thể', 'Overall')}: <b>${r.sim ?? '—'}%</b></span></div>
-    <div class="sh-chips">${chips}</div>${spkSvg(r)}
+    <div class="sh-chips">${chips}</div>
+    ${r.taught ? `<div class="hint">✓ ${PT('Đã ghi nhận, cảm ơn! App sẽ chấm sát giọng bạn hơn.', 'Saved, thanks!')}</div>` : r.nn ? `<div class="sh-teach"><span class="hint">${PT('App chấm đúng chưa? Chữ nào bạn đọc đúng mà bị đỏ/vàng thì bấm vào chữ đó, rồi bấm Lưu.', 'Was this right? Tap any character marked wrong that you said correctly, then Save.')}</span><button type="button" class="btn ghost" data-teach>👍 ${PT('Lưu để app học', 'Save so the app learns')}</button></div>` : ''}
+    ${spkSvg(r)}
     <div class="hint">${PT('So với chính giọng đọc trong sách (đã canh theo thời gian). Mỗi âm còn được chấm bằng bộ nhận thanh học từ ~17.000 âm trong bài khóa. Xanh: khớp · vàng: hơi lệch · đỏ: lệch rõ, kèm gợi ý. Đường cam: bạn · xám: sách.', 'Compared with the book voice, time-aligned. Green: match · amber: a bit off · red: clearly off. Orange: you · grey: book.')}</div></div>`;
 }
 
@@ -2994,8 +3018,10 @@ function tfeats(c, cm, dur, vo, prev, nxt, first, last) {
   f.push(Math.min(dur, 60) / 30, vo / Math.max(dur, 1), first ? 1 : 0, last ? 1 : 0);
   return f;
 }
+// Personal output layer (pp.th), adapted on this device from the learner's confirmed examples; falls back to the book model.
+const nnHidden = f => TONE_NN.b1.map((b, j) => { let s = b; for (let i = 0; i < f.length; i++) s += f[i] * TONE_NN.W1[i][j]; return Math.max(0, s); });
 function nnProba(f) {
-  const { W1, b1, W2, b2 } = TONE_NN, H = b1.length;
+  const { W1, b1 } = TONE_NN, { W2, b2 } = pp.th || TONE_NN, H = b1.length;
   const h = b1.map((b, j) => { let s = b; for (let i = 0; i < f.length; i++) s += f[i] * W1[i][j]; return Math.max(0, s); });
   const z = b2.map((b, k) => { let s = b; for (let j = 0; j < H; j++) s += h[j] * W2[j][k]; return s; });
   const mx = Math.max(...z), e = z.map(v => Math.exp(v - mx)), sum = e.reduce((a, b) => a + b, 0);
@@ -3008,7 +3034,8 @@ function nnTones(res, base) {
   return res.segs.map((sg, i) => {
     if (!cs[i]) return null;
     let vo = 0; for (let f = sg[0]; f < sg[1]; f++) if (res.st[f] !== null) vo++;
-    return nnProba(tfeats(cs[i], cm, sg[1] - sg[0], vo, i ? cs[i - 1] : null, cs[i + 1] || null, i === 0, i === cs.length - 1));
+    const f = tfeats(cs[i], cm, sg[1] - sg[0], vo, i ? cs[i - 1] : null, cs[i + 1] || null, i === 0, i === cs.length - 1), p = nnProba(f);
+    p.f = f.map(v => +v.toFixed(3)); return p;
   });
 }
 // Grade one syllable from the classifier: ratio of the expected tone's probability to the best one.
@@ -3017,6 +3044,54 @@ function nnGrade(p, exp) {
   if (!p || exp === 5) return null;
   const best = p.indexOf(Math.max(...p)) + 1, r = p[exp - 1] / p[best - 1];
   return { grade: r < 0.12 ? 'b' : r < 0.4 ? 'm' : 'g', heard: best };
+}
+
+// ---------- learning from use ----------
+// pp.tl: confirmed examples [{f, y}] (y = tone index 0-4), newest last, capped. Re-fit only the output layer,
+// pulled toward the book model so a few examples cannot wreck it.
+const TL_MAX = 800;
+function teach(examples) {
+  if (!examples.length) return;
+  pp.tl = (pp.tl || []).concat(examples).slice(-TL_MAX);
+  const W0 = TONE_NN.W2, b0 = TONE_NN.b2, H = b0 && TONE_NN.b1.length;
+  const W = W0.map(r => r.slice()), b = b0.slice(), hs = pp.tl.map(e => nnHidden(e.f)), lam = 0.02, lr = 0.05;
+  for (let ep = 0; ep < 40; ep++) {
+    const gW = W.map(r => r.map(() => 0)), gb = [0, 0, 0, 0, 0];
+    pp.tl.forEach((e, n) => {
+      const h = hs[n], z = b.map((bb, k) => { let s2 = bb; for (let j = 0; j < H; j++) s2 += h[j] * W[j][k]; return s2; });
+      const mx = Math.max(...z), ex = z.map(v => Math.exp(v - mx)), sm = ex.reduce((x, y) => x + y, 0);
+      ex.forEach((v, k) => { const g = v / sm - (k === e.y ? 1 : 0); gb[k] += g; for (let j = 0; j < H; j++) gW[j][k] += g * h[j]; });
+    });
+    const m = pp.tl.length;
+    for (let j = 0; j < H; j++) for (let k = 0; k < 5; k++) W[j][k] -= lr * (gW[j][k] / m + lam * (W[j][k] - W0[j][k]));
+    for (let k = 0; k < 5; k++) b[k] -= lr * (gb[k] / m + lam * (b[k] - b0[k]));
+  }
+  pp.th = { W2: W.map(r => r.map(v => +v.toFixed(4))), b2: b.map(v => +v.toFixed(4)) };
+  pSave();
+}
+// Progress per tone and per character, from every scored sentence.
+function trackResult(chars, exp, grades) {
+  pp.ts = pp.ts || {}; pp.tc = pp.tc || {};
+  grades.forEach((g, i) => {
+    if (!g || exp[i] === 5) return;
+    const t = pp.ts[exp[i]] = pp.ts[exp[i]] || [0, 0]; t[0]++; if (g === 'g') t[1]++;
+    const c = pp.tc[chars[i]] = pp.tc[chars[i]] || [0, 0]; c[0]++; if (g === 'b') c[1]++;
+  });
+  pSave();
+}
+function statsHtml() {
+  const ts = pp.ts || {}, parts = [1, 2, 3, 4].filter(t => ts[t]).map(t => `${PT('Thanh', 'Tone')} ${t}: <b>${Math.round(ts[t][1] / ts[t][0] * 100)}%</b> <span class="hint">(${ts[t][0]})</span>`);
+  const weak = Object.entries(pp.tc || {}).filter(([, v]) => v[0] >= 2 && v[1] / v[0] >= 0.5).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]).slice(0, 8).map(([c]) => c).join(' ');
+  const n = (pp.tl || []).length;
+  if (!parts.length && !n) return '';
+  return `<div class="sh-stats">${parts.length ? `<div>${PT('Tỉ lệ khớp', 'Match rate')}: ${parts.join(' · ')}</div>` : ''}${weak ? `<div>${PT('Chữ hay sai', 'Weak characters')}: <span class="han">${esc(weak)}</span></div>` : ''}${n ? `<div class="hint">${PT(`App đã học ${n} mẫu từ giọng bạn.`, `Learned from ${n} of your examples.`)}</div>` : ''}</div>`;
+}
+// Clause in the current text with the most characters the learner often gets wrong.
+function shWeakest() {
+  const tc = pp.tc || {}, score = c => hanOnly(c.z).reduce((a, ch) => a + (tc[ch] ? (tc[ch][1] + 0.5) / (tc[ch][0] + 1) : 0), 0);
+  let best = -1, bi = SH.i;
+  SH.list.forEach((c, i) => { if (i === SH.i) return; const sc = score(c) + Math.random() * 0.05; if (sc > best) { best = sc; bi = i; } });
+  return bi;
 }
 // <<< pron
 $('#tabText').hidden = !TEXTS.length;
