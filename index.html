@@ -3204,20 +3204,42 @@ function specCompare(you, ref, al, vb) {
 // known pinyin, then read each syllable's tone from the final's frames. Only served on the standalone site
 // (models/ and ort/ next to index.html); elsewhere the files are missing and the pitch-based check is used.
 const CS = { st: 'idle', sess: null, voc: null, id: null, wait: null };
+// Big files come from fast CDNs (GitHub Pages serves them slowly); the model is kept in the Cache API after the first
+// download. Only enabled on the standalone site, where the microphone works.
+const CS_SRC = {
+  model: ['https://huggingface.co/mnaoizyyy/charsiu-js-models/resolve/main/zh_w2v2_tiny_fc_10ms/model_quantized.onnx', 'models/charsiu_zh_tiny.onnx'],
+  vocab: ['https://huggingface.co/charsiu/tokenizer_zh_pinyin/resolve/main/vocab.json', 'models/charsiu_zh_vocab.json'],
+  ort: ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/', 'ort/'],
+};
+const csEnabled = () => /github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+async function csFetch(urls) {
+  const cache = window.caches ? await caches.open('charsiu-v1').catch(() => null) : null;
+  for (const u of urls) {
+    try {
+      const hit = cache && await cache.match(u); if (hit) return hit;
+      const r = await fetch(u); if (!r.ok) continue;
+      if (cache) { await cache.put(u, r.clone()).catch(() => {}); }
+      return r;
+    } catch (e) { /* try the next source */ }
+  }
+  throw new Error('download failed');
+}
 function csLoad() {
   if (CS.wait) return CS.wait;
   CS.st = 'loading';
   CS.wait = (async () => {
-    const head = await fetch('models/charsiu_zh_vocab.json').catch(() => null);
-    if (!head || !head.ok) throw new Error('no model here');
-    const voc = await head.json();
-    if (!window.ort) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'ort/ort.wasm.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    ort.env.wasm.wasmPaths = new URL('ort/', location.href).href; ort.env.wasm.numThreads = 1;
-    CS.sess = await ort.InferenceSession.create('models/charsiu_zh_tiny.onnx');
+    if (!csEnabled()) throw new Error('not on the standalone site');
+    const voc = await (await csFetch(CS_SRC.vocab)).json();
+    let base = CS_SRC.ort[0];
+    const addScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    if (!window.ort) await addScript(base + 'ort.wasm.min.js').catch(() => { base = new URL(CS_SRC.ort[1], location.href).href; return addScript(base + 'ort.wasm.min.js'); });
+    ort.env.wasm.wasmPaths = base; ort.env.wasm.numThreads = 1;
+    const buf = await (await csFetch(CS_SRC.model)).arrayBuffer();
+    CS.sess = await ort.InferenceSession.create(new Uint8Array(buf));
     CS.id = voc; CS.voc = Object.fromEntries(Object.entries(voc).map(([k, v]) => [v, k])); CS.st = 'ready';
     if (tp.sub === 'shadow' && SH) shRender();
     return CS;
-  })().catch(e => { CS.st = 'off'; throw e; });
+  })().catch(e => { CS.st = 'off'; console.warn('Charsiu', e); if (tp.sub === 'shadow' && SH) shRender(); throw e; });
   return CS.wait;
 }
 // Pinyin syllable (no tone) -> [initial | null, final] in Charsiu's phone names.
