@@ -2569,7 +2569,7 @@ function pitchTrack(x) {
     }
   }
   const mx = rms.reduce((a, b) => Math.max(a, b), 0);
-  for (let k = 0; k < n; k++) if (ap[k] > 0.35 || rms[k] < mx * 0.06 || f0[k] < 65 || f0[k] > 500) f0[k] = 0;
+  for (let k = 0; k < n; k++) if (ap[k] > 0.45 || rms[k] < mx * 0.035 || f0[k] < 65 || f0[k] > 500) f0[k] = 0;
   return { f0, rms, ap, mx };
 }
 const median = a => { const s = [...a].sort((p, q) => p - q); return s.length ? s[s.length >> 1] : 0; };
@@ -2901,7 +2901,7 @@ function alignCompare(you, ref) {
   const U = vi(you), R = vi(ref); if (U.length < 5 || R.length < 5) return null;
   const mu = median(U.map(i => you.st[i])), mr = median(R.map(i => ref.st[i]));
   const u = U.map(i => you.st[i] - mu), r = R.map(i => ref.st[i] - mr), n = r.length, m = u.length;
-  const band = Math.max(15, Math.ceil(Math.max(n, m) * 0.3));
+  const band = Math.max(12, Math.ceil(Math.max(n, m) * 0.18));
   const D = Array.from({ length: n + 1 }, () => new Float32Array(m + 1).fill(Infinity)); D[0][0] = 0;
   for (let i = 1; i <= n; i++) {
     const c = Math.round(i * m / n);
@@ -2916,9 +2916,13 @@ function alignCompare(you, ref) {
   }
   for (let k = 0; k < n; k++) if (match[k] == null) match[k] = k ? match[k - 1] : 0;
   const pos = new Map(R.map((fi, k) => [fi, k]));
+  const r0 = R[0], r1 = R[R.length - 1], u0 = U[0], u1 = U[U.length - 1];
+  const lin = f => Math.round(u0 + (f - r0) / Math.max(1, r1 - r0) * (u1 - u0));
   return ref.segs.map(([a, b]) => {
     const ks = []; for (let f = a; f < b; f++) if (pos.has(f)) ks.push(pos.get(f));
     if (ks.length < 3) return null;
+    let cov = 0; for (const k of ks) { const g = lin(R[k]); if ([-2, -1, 0, 1, 2].some(o => you.st[g + o] != null)) cov++; }
+    if (cov / ks.length < 0.5) return { d: 9, grade: 'b', hint: PT('không nghe rõ', 'not heard') };
     const rr = ks.map(k => r[k]), uu = ks.map(k => u[match[k]]);
     const off = (uu.reduce((s, v) => s + v, 0) - rr.reduce((s, v) => s + v, 0)) / ks.length;
     const d = Math.sqrt(uu.reduce((s, v, q) => s + (v - rr[q] - off * 0.5) ** 2, 0) / ks.length);
@@ -2946,7 +2950,7 @@ function shResultHtml(r) {
     if (!c) return `<span class="sh-chip x">${esc(ch)}<i>${esc(py)}</i></span>`;
     return `<span class="sh-chip ${c.grade}" title="${esc(c.hint)}">${esc(ch)}<i>${esc(py)}</i>${c.hint && c.grade !== 'g' ? `<b>${esc(c.hint)}</b>` : ''}</span>`;
   }).join('');
-  const graded = cmp.filter(Boolean), good = graded.filter(c => c.grade === 'g').length;
+  const graded = cmp.filter((c, i) => c && !(syl[i] && SPI.exp[i] === 5)), good = graded.filter(c => c.grade === 'g').length;
   return `<div class="fb ${good === graded.length ? 'ok' : 'no'}"><div class="verdict"><span>${PT(`Khớp giọng sách ${good}/${graded.length} âm`, `${good}/${graded.length} syllables match the book`)}</span><span class="hint">${PT('Giống tổng thể', 'Overall')}: <b>${r.sim ?? '—'}%</b></span></div>
     <div class="sh-chips">${chips}</div>${spkSvg(r)}
     <div class="hint">${PT('So với chính giọng đọc trong sách (đã canh theo thời gian). Xanh: khớp · vàng: hơi lệch · đỏ: lệch rõ, kèm gợi ý. Đường cam: bạn · xám: sách.', 'Compared with the book voice, time-aligned. Green: match · amber: a bit off · red: clearly off. Orange: you · grey: book.')}</div></div>`;
