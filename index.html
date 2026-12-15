@@ -2773,7 +2773,7 @@ function spkSvg(r) {
   return `<svg class="spk-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${PT('Đường cao độ', 'Pitch contour')}">${grid}${r.ref ? line(r.ref.st, 'ref') : ''}${line(r.st, 'you')}</svg>`;
 }
 async function spkAnalyse(x) {
-  SPI.rec = x;
+  SPI.rec = x; SPI.recUrl = null;
   spkRender(PT('Đang phân tích…', 'Analysing…'));
   await new Promise(r => setTimeout(r, 30));
   const n = SPI.syl.length, raw = analyse(x, n), est = baseFrom(raw.med, SPI.exp);
@@ -2867,7 +2867,7 @@ function shRender(msg) {
     <div class="hint">${PT('Câu dài thì việc tách từng âm có thể lệch; xem thêm đường cao độ và % giống giọng sách.', 'Long sentences may be split imperfectly; also look at the pitch lines and the match %.')}</div>`;
 }
 async function shAnalyse(x) {
-  SPI.rec = x;
+  SPI.rec = x; SPI.recUrl = null;
   shRender(PT('Đang phân tích…', 'Analysing…'));
   await new Promise(r => setTimeout(r, 30));
   const it = SPI, n = it.syl ? it.syl.length : Math.max(1, it.han.length), exp = it.exp || [];
@@ -2879,7 +2879,12 @@ async function shAnalyse(x) {
     if (rn.segs.length === n) res.nn = nnTones(rn, vb);
     pp.vmed = pp.vmed ? Math.pow(2, 0.8 * Math.log2(pp.vmed) + 0.2 * Math.log2(raw.med)) : raw.med; pSave();
   }
-  try { const rx = await it.ref(); const r0 = analyse(rx, n); res.ref = analyse(rx, n, baseFrom(r0.med, exp) || r0.med); res.sim = shapeScore(res.st, res.ref.st); res.cmp = alignCompare(res, res.ref); } catch (e) {}
+  try {
+    const rx = await it.ref(); const r0 = analyse(rx, n); res.ref = analyse(rx, n, baseFrom(r0.med, exp) || r0.med); res.sim = shapeScore(res.st, res.ref.st);
+    const al = specAlign(x, rx), vb = pp.vmed || raw.med;
+    if (al && raw.med) { const sc = specCompare(analyse(x, n, vb), res.ref, al, vb); res.cmp = sc.cmp; res.nn = sc.nn; }
+    else res.cmp = alignCompare(res, res.ref);
+  } catch (e) { console.warn(e); }
   it.res = res; if (SPI === it) shRender();
   if (res.grades && it.syl) trackResult([...it.han], it.exp, res.grades);
 }
@@ -2972,12 +2977,12 @@ function shResultHtml(r) {
   const chips = chars.map((ch, i) => {
     const py = syl[i] ? sylPy(syl[i], SPI.exp[i]) : '', ng = r.nn && syl[i] ? nnGrade(r.nn[i], SPI.exp[i]) : null;
     let c = cmp[i];
-    if (ng) { // merge with the comparison against the book: the worse of the two wins
-      const sev = { g: 0, m: 1, b: 2 }, tn = PT('nghe như thanh ' + ng.heard, 'sounds like tone ' + ng.heard);
-      if (!c || c.grade === 'x') c = { grade: ng.grade, hint: ng.grade === 'g' ? '' : tn };
-      else if (sev[ng.grade] > sev[c.grade]) c = { grade: ng.grade, hint: c.hint || tn };
-      else if (ng.grade !== 'g' && !c.hint) c = { ...c, hint: tn };
-    }
+    if (ng) {
+      const tn = PT('nghe như thanh ' + ng.heard, 'sounds like tone ' + ng.heard);
+      // The learned classifier decides; the comparison with the book voice only adds a hint (alone it was unreliable).
+      const extra = c && c.hint && c.grade !== 'x' ? c.hint : '';
+      c = { grade: ng.grade, hint: ng.grade === 'g' ? '' : extra ? extra + ' · ' + tn : tn };
+    } else if (c && c.grade === 'b') c = { ...c, grade: 'm' };
     if (syl[i] && SPI.exp[i] === 5) return `<span class="sh-chip n">${esc(ch)}<i>${esc(py)}</i></span>`;
     if (!c || c.grade === 'x') return `<span class="sh-chip x" title="${PT('không nghe rõ', 'not heard')}">${esc(ch)}<i>${esc(py)}</i><b class="q">?</b></span>`;
     r.grades = r.grades || []; r.grades[i] = c.grade; if (ng) (r.heard = r.heard || [])[i] = ng.heard;
@@ -2994,13 +2999,21 @@ function shResultHtml(r) {
 }
 
 // Play back the learner's last recording (kept as 16 kHz mono).
-let meSrc = null;
+let meAudio = null;
+function wavUrl(x) {
+  const n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(x[i]));
+  const g = pk > 0 ? Math.min(4, 0.9 / pk) : 1; // normalise quiet phone recordings
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i] * g)) * 32767, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
 function playMe() {
   const x = SPI && SPI.rec; if (!x) return;
-  const ctx = audioCtx(); if (ctx.state === 'suspended') ctx.resume();
-  if (meSrc) { try { meSrc.stop(); } catch (e) {} }
-  const b = ctx.createBuffer(1, x.length, SR); b.copyToChannel(x, 0);
-  meSrc = ctx.createBufferSource(); meSrc.buffer = b; meSrc.connect(ctx.destination); meSrc.start();
+  if (!SPI.recUrl) SPI.recUrl = wavUrl(x);
+  if (meAudio) meAudio.pause();
+  meAudio = new Audio(SPI.recUrl); meAudio.play().catch(() => toast(PT('Không phát được bản ghi.', 'Could not play the recording.')));
 }
 const meBtn = () => SPI && SPI.rec ? `<button type="button" class="btn ghost" data-playme>▶ ${PT('Nghe lại giọng bạn', 'Play my recording')}</button>` : '';
 document.addEventListener('click', e => { if (e.target.closest('[data-playme]')) playMe(); });
@@ -3040,11 +3053,12 @@ function nnTones(res, base) {
   });
 }
 // Grade one syllable from the classifier: ratio of the expected tone's probability to the best one.
-// Thresholds put ~7 % of the book's own syllables in red and ~25 % in amber.
+// Thresholds from a synthetic test (another speaker's clips, one tone swapped per sentence): about 10 % of right
+// syllables turn red and 56 % of wrong ones; with amber, 76 % of wrong ones are flagged.
 function nnGrade(p, exp) {
   if (!p || exp === 5) return null;
   const best = p.indexOf(Math.max(...p)) + 1, r = p[exp - 1] / p[best - 1];
-  return { grade: r < 0.12 ? 'b' : r < 0.4 ? 'm' : 'g', heard: best };
+  return { grade: r < 0.14 ? 'b' : r < 0.3 ? 'm' : 'g', heard: best };
 }
 
 // ---------- learning from use ----------
@@ -3093,6 +3107,92 @@ function shWeakest() {
   let best = -1, bi = SH.i;
   SH.list.forEach((c, i) => { if (i === SH.i) return; const sc = score(c) + Math.random() * 0.05; if (sc > best) { best = sc; bi = i; } });
   return bi;
+}
+
+// ---------- spectral alignment (MFCC + DTW) ----------
+// Aligning by what is said (spectrum) instead of by pitch tells which part of the learner's recording belongs to which
+// book syllable, so each syllable's pitch is judged on the right stretch of audio even in fast connected speech.
+const MEL = (() => {
+  const N = 512, nb = 26, hz2mel = f => 2595 * Math.log10(1 + f / 700), mel2hz = m => 700 * (10 ** (m / 2595) - 1);
+  const lo = hz2mel(80), hi = hz2mel(7600), pts = Array.from({ length: nb + 2 }, (_, i) => Math.floor((N + 1) * mel2hz(lo + (hi - lo) * i / (nb + 1)) / SR));
+  return Array.from({ length: nb }, (_, m) => { const f = new Float32Array(N / 2 + 1); for (let k = pts[m]; k < pts[m + 2]; k++) f[k] = k < pts[m + 1] ? (k - pts[m]) / Math.max(1, pts[m + 1] - pts[m]) : (pts[m + 2] - k) / Math.max(1, pts[m + 2] - pts[m + 1]); return f; });
+})();
+function fftPow(re) { // in-place radix-2 FFT of a real frame (length 512), returns power spectrum
+  const n = re.length, im = new Float32Array(n);
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const ur = re[i + k], ui = im[i + k], xr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, xi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+        re[i + k] = ur + xr; im[i + k] = ui + xi; re[i + k + len / 2] = ur - xr; im[i + k + len / 2] = ui - xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
+  }
+  const p = new Float32Array(n / 2 + 1); for (let k = 0; k <= n / 2; k++) p[k] = re[k] * re[k] + im[k] * im[k]; return p;
+}
+function mfcc(x) {
+  const hop = 160, W = 400, n = Math.max(0, Math.floor((x.length - W) / hop) + 1), out = [], en = new Float32Array(n);
+  const ham = Float32Array.from({ length: W }, (_, i) => 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (W - 1)));
+  for (let k = 0; k < n; k++) {
+    const fr = new Float32Array(512); let e = 0;
+    for (let i = 0; i < W; i++) { const v = x[k * hop + i] - 0.97 * (x[k * hop + i - 1] || 0); fr[i] = v * ham[i]; e += v * v; }
+    en[k] = e;
+    const p = fftPow(fr), lm = MEL.map(f => { let s = 1e-10; for (let j = 0; j < f.length; j++) if (f[j]) s += f[j] * p[j]; return Math.log(s); });
+    const c = new Float32Array(12); for (let q = 1; q <= 12; q++) { let s = 0; for (let m = 0; m < 26; m++) s += lm[m] * Math.cos(Math.PI * q * (m + 0.5) / 26); c[q - 1] = s; }
+    out.push(c);
+  }
+  const mu = new Float32Array(12); out.forEach(c => c.forEach((v, i) => mu[i] += v / out.length)); out.forEach(c => c.forEach((v, i) => c[i] -= mu[i]));
+  return { c: out, en };
+}
+// Speech span: frames whose energy is within 35 dB of the loudest.
+function speechSpan(en) {
+  let mx = 0; for (const e of en) mx = Math.max(mx, e); const th = mx * 10 ** (-3.5);
+  let a = 0, b = en.length - 1; while (a < b && en[a] < th) a++; while (b > a && en[b] < th) b--; return [a, b + 1];
+}
+// For every frame of the reference, the range of learner frames aligned to it.
+function specAlign(xu, xr) {
+  const U = mfcc(xu), R = mfcc(xr), [ua, ub] = speechSpan(U.en), [ra, rb] = speechSpan(R.en);
+  const n = rb - ra, m = ub - ua; if (n < 5 || m < 5) return null;
+  const band = Math.max(25, Math.ceil(Math.max(n, m) * 0.35)), D = Array.from({ length: n + 1 }, () => new Float32Array(m + 1).fill(Infinity)); D[0][0] = 0;
+  const dist = (a, b) => { let s = 0; for (let i = 0; i < 12; i++) { const d = a[i] - b[i]; s += d * d; } return Math.sqrt(s); };
+  for (let i = 1; i <= n; i++) { const c = Math.round(i * m / n);
+    for (let j = Math.max(1, c - band); j <= Math.min(m, c + band); j++)
+      D[i][j] = dist(R.c[ra + i - 1], U.c[ua + j - 1]) + Math.min(D[i - 1][j - 1], D[i - 1][j] + 0.5, D[i][j - 1] + 0.5); }
+  const lo = new Int32Array(R.c.length).fill(-1), hi = new Int32Array(R.c.length).fill(-1);
+  let i = n, j = m;
+  while (i > 0 && j > 0) {
+    const f = ra + i - 1, g = ua + j - 1; lo[f] = lo[f] < 0 ? g : Math.min(lo[f], g); hi[f] = Math.max(hi[f], g);
+    const a = D[i - 1][j - 1], b = D[i - 1][j] + 0.5, c = D[i][j - 1] + 0.5;
+    if (a <= b && a <= c) { i--; j--; } else if (b <= c) i--; else j--;
+  }
+  return { lo, hi };
+}
+// Per book syllable: the learner's contour on the aligned stretch vs the book's, plus the learned tone classifier on it.
+function specCompare(you, ref, al, vb) {
+  const vm = a => median(a.st.filter(v => v !== null)), mu = vm(you), mr = vm(ref);
+  const spans = ref.segs.map(([a, b]) => { let lo = Infinity, hi = -1; for (let f = a; f < b; f++) if (al.lo[f] >= 0) { lo = Math.min(lo, al.lo[f]); hi = Math.max(hi, al.hi[f]); } return hi < 0 ? null : [lo, hi + 1]; });
+  const cu = spans.map(sp => sp && contour(you.st, sp)), cb = ref.segs.map(sg => contour(ref.st, sg));
+  const cm = you.med && vb ? 12 * Math.log2(you.med / vb) : 0;
+  const cmp = [], nn = [];
+  spans.forEach((sp, i) => {
+    if (!cb[i]) { cmp.push(null); nn.push(null); return; }
+    if (!cu[i]) { cmp.push({ d: 9, grade: 'x', hint: PT('không nghe rõ', 'not heard') }); nn.push(null); return; }
+    let vo = 0; for (let f = sp[0]; f < sp[1]; f++) if (you.st[f] !== null) vo++;
+    const p = nnProba(tfeats(cu[i], cm, sp[1] - sp[0], vo, i ? cu[i - 1] : null, cu[i + 1] || null, i === 0, i === spans.length - 1));
+    p.f = tfeats(cu[i], cm, sp[1] - sp[0], vo, i ? cu[i - 1] : null, cu[i + 1] || null, i === 0, i === spans.length - 1).map(v => +v.toFixed(3)); nn.push(p);
+    const u = cu[i].map(v => v - mu), r = cb[i].map(v => v - mr);
+    const off = u.reduce((s, v, k) => s + v - r[k], 0) / 5, d = Math.sqrt(u.reduce((s, v, k) => s + (v - r[k] - off * 0.5) ** 2, 0) / 5);
+    const rs = r[4] - r[0], us = u[4] - u[0], rc = r[2] - (r[0] + r[4]) / 2, uc = u[2] - (u[0] + u[4]) / 2;
+    let hint = '';
+    if (rs > 2 && us < -0.5) hint = PT('phải đi lên', 'should rise');
+    else if (rs < -2 && us > 0.5) hint = PT('phải đi xuống', 'should fall');
+    else if (rc < -1.5 && uc > 0.5) hint = PT('phải trũng xuống', 'should dip');
+    else if (off * 0.5 > 3) hint = PT('cao quá', 'too high');
+    else if (off * 0.5 < -3) hint = PT('thấp quá', 'too low');
+    const shapeBad = /lên|xuống|trũng|rise|fall|dip/.test(hint);
+    cmp.push({ d, hint, grade: shapeBad || d > 3.5 ? 'b' : d > 2.2 || hint ? 'm' : 'g' });
+  });
+  return { cmp, nn };
 }
 // <<< pron
 $('#tabText').hidden = !TEXTS.length;
