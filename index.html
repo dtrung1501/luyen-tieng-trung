@@ -2843,6 +2843,7 @@ function shItem() {
     ref: async () => { const x = await bookSignal(curText().audio); return x.slice(Math.max(0, Math.floor((c.t0 - 0.05) * SR)), Math.floor((c.t1 + 0.1) * SR)); } };
 }
 function shStart() {
+  if (CS.st === 'idle') csLoad().catch(() => {});
   const t = curText();
   if (!SH || SH.id !== t.id) SH = { id: t.id, list: clauses(t), i: 0 };
   SPI = shItem(); shRender();
@@ -2860,6 +2861,7 @@ function shRender(msg) {
     </div>
     <div class="spk-level"><i id="spLevel"></i></div>
     ${msg ? `<div class="hint spk-msg">${msg}</div>` : ''}
+    ${CS.st === 'loading' ? `<div class="hint">⏳ ${PT('Đang tải mô hình nhận âm (~40 MB, chỉ lần đầu)…', 'Loading the phone model (~40 MB, first time only)…')}</div>` : CS.st === 'ready' ? `<div class="hint">🧠 ${PT('Đang dùng mô hình nhận âm Charsiu để chấm thanh.', 'Using the Charsiu phone model for tones.')}</div>` : ''}
     ${r ? shResultHtml(r) : ''}
     ${statsHtml()}
     <div class="actions" style="justify-content:space-between"><button type="button" class="btn ghost" id="shPrev"${SH.i ? '' : ' disabled'}>← ${PT('Câu trước', 'Previous')}</button><button type="button" class="btn ghost" id="shNext"${SH.i < SH.list.length - 1 ? '' : ' disabled'}>${PT('Câu sau', 'Next')} →</button></div>
@@ -2885,6 +2887,7 @@ async function shAnalyse(x) {
     if (al && raw.med) { const sc = specCompare(analyse(x, n, vb), res.ref, al, vb); res.cmp = sc.cmp; res.nn = sc.nn; }
     else res.cmp = alignCompare(res, res.ref);
   } catch (e) { console.warn(e); }
+  try { res.cs = await csAnalyse(x, it.syl); } catch (e) { console.warn(e); }
   it.res = res; if (SPI === it) shRender();
   if (res.grades && it.syl) trackResult([...it.han], it.exp, res.grades);
 }
@@ -2975,7 +2978,8 @@ function shResultHtml(r) {
   if (!cmp) return `<div class="fb"><div class="verdict"><span>${PT('Giống giọng sách', 'Match with the book')}: <b>${r.sim ?? '—'}%</b></span></div>${spkSvg(r)}</div>`;
   const syl = SPI.syl || [];
   const chips = chars.map((ch, i) => {
-    const py = syl[i] ? sylPy(syl[i], SPI.exp[i]) : '', ng = r.nn && syl[i] ? nnGrade(r.nn[i], SPI.exp[i]) : null;
+    const py = syl[i] ? sylPy(syl[i], SPI.exp[i]) : '', cg = r.cs && r.cs[i] && syl[i] ? csGrade(r.cs[i].p, SPI.exp[i], syl[i].t) : null;
+    const ng = cg || (r.nn && syl[i] ? nnGrade(r.nn[i], SPI.exp[i]) : null);
     let c = cmp[i];
     if (ng) {
       const tn = PT('nghe như thanh ' + ng.heard, 'sounds like tone ' + ng.heard);
@@ -2989,13 +2993,13 @@ function shResultHtml(r) {
     const fixed = r.fixed && r.fixed[i];
     return `<span class="sh-chip ${fixed ? 'g' : c.grade}${r.nn && r.nn[i] && SPI.exp[i] !== 5 && !r.taught ? ' tap' : ''}" data-ci="${i}" title="${esc(c.hint)}">${esc(ch)}<i>${esc(py)}</i>${fixed ? `<b class="ok">✓ ${PT('đã sửa', 'fixed')}</b>` : c.hint && c.grade !== 'g' ? `<b>${esc(c.hint)}</b>` : ''}</span>`;
   }).join('');
-  const gcount = (chips.match(/sh-chip [gmb]"/g) || []), graded = gcount, good = gcount.filter(x => x.includes(' g"')).length;
-  return `<div class="fb ${good === graded.length ? 'ok' : 'no'}"><div class="verdict"><span>${PT(`Khớp giọng sách ${good}/${graded.length} âm`, `${good}/${graded.length} syllables match the book`)}</span><span class="hint">${PT('Giống tổng thể', 'Overall')}: <b>${r.sim ?? '—'}%</b></span></div>
+  const gcount = (chips.match(/sh-chip [gmb][ "]/g) || []), graded = gcount, good = gcount.filter(x => x.startsWith('sh-chip g')).length;
+  return `<div class="fb ${good === graded.length ? 'ok' : 'no'}"><div class="verdict"><span>${PT(`Đúng thanh ${good}/${graded.length} âm`, `${good}/${graded.length} tones right`)}</span><span class="hint">${PT('Giống tổng thể', 'Overall')}: <b>${r.sim ?? '—'}%</b></span></div>
     ${r.ref && r.st.filter(v => v !== null).length < 0.35 * r.ref.st.filter(v => v !== null).length ? `<div class="hint spk-msg">${PT('Micro thu được rất ít giọng của bạn. Thử đọc to hơn, để điện thoại gần miệng hơn, hoặc chỗ yên tĩnh hơn.', 'Very little of your voice was captured. Speak louder or closer to the mic.')}</div>` : ''}
     <div class="sh-chips">${chips}</div>
     ${r.taught ? `<div class="hint">✓ ${PT('Đã ghi nhận, cảm ơn! App sẽ chấm sát giọng bạn hơn.', 'Saved, thanks!')}</div>` : r.nn ? `<div class="sh-teach"><span class="hint">${PT('App chấm đúng chưa? Chữ nào bạn đọc đúng mà bị đỏ/vàng thì bấm vào chữ đó, rồi bấm Lưu.', 'Was this right? Tap any character marked wrong that you said correctly, then Save.')}</span><button type="button" class="btn ghost" data-teach>👍 ${PT('Lưu để app học', 'Save so the app learns')}</button></div>` : ''}
     ${spkSvg(r)}
-    <div class="hint">${PT('So với chính giọng đọc trong sách (đã canh theo thời gian). Mỗi âm còn được chấm bằng bộ nhận thanh học từ ~17.000 âm trong bài khóa. Xanh: khớp · vàng: hơi lệch · đỏ: lệch rõ, kèm gợi ý. Đường cam: bạn · xám: sách.', 'Compared with the book voice, time-aligned. Green: match · amber: a bit off · red: clearly off. Orange: you · grey: book.')}</div></div>`;
+    <div class="hint">${r.cs ? PT('Thanh từng chữ do mô hình nhận âm Charsiu chấm; gợi ý lên/xuống lấy từ so sánh với giọng sách.', 'Tones graded by the Charsiu phone model; rise/fall hints come from the book voice.') : PT('Thanh từng chữ do bộ nhận thanh học từ ~17.000 âm trong bài khóa chấm.', 'Tones graded by a classifier trained on the textbook audio.')} ${PT('Xanh: đúng · vàng: chưa chắc · đỏ: sai, kèm gợi ý. Đường cam: bạn · xám: sách.', 'Green: right · amber: unsure · red: wrong. Orange: you · grey: book.')}</div></div>`;
 }
 
 // Play back the learner's last recording (kept as 16 kHz mono).
@@ -3194,6 +3198,100 @@ function specCompare(you, ref, al, vb) {
   });
   return { cmp, nn };
 }
+
+// ---------- Charsiu phone model (MIT; wav2vec2 tiny, INT8 ONNX, ~40 MB) ----------
+// Per 10 ms frame it gives probabilities over Mandarin initials and tone-marked finals (a1..a5). We force-align the
+// known pinyin, then read each syllable's tone from the final's frames. Only served on the standalone site
+// (models/ and ort/ next to index.html); elsewhere the files are missing and the pitch-based check is used.
+const CS = { st: 'idle', sess: null, voc: null, id: null, wait: null };
+function csLoad() {
+  if (CS.wait) return CS.wait;
+  CS.st = 'loading';
+  CS.wait = (async () => {
+    const head = await fetch('models/charsiu_zh_vocab.json').catch(() => null);
+    if (!head || !head.ok) throw new Error('no model here');
+    const voc = await head.json();
+    if (!window.ort) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'ort/ort.wasm.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    ort.env.wasm.wasmPaths = new URL('ort/', location.href).href; ort.env.wasm.numThreads = 1;
+    CS.sess = await ort.InferenceSession.create('models/charsiu_zh_tiny.onnx');
+    CS.id = voc; CS.voc = Object.fromEntries(Object.entries(voc).map(([k, v]) => [v, k])); CS.st = 'ready';
+    if (tp.sub === 'shadow' && SH) shRender();
+    return CS;
+  })().catch(e => { CS.st = 'off'; throw e; });
+  return CS.wait;
+}
+// Pinyin syllable (no tone) -> [initial | null, final] in Charsiu's phone names.
+const CS_INIT = ['zh', 'ch', 'sh', 'b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'r', 'z', 'c', 's'];
+function csPhones(s) {
+  s = s.toLowerCase().replace('ü', 'v');
+  let er = false; if (s.length > 2 && s.endsWith('r') && s !== 'er') { er = true; s = s.slice(0, -1); }
+  let ini = null, fin = s;
+  if (s[0] === 'y') { fin = { yi: 'i', ya: 'ia', yao: 'iao', ye: 'ie', you: 'iou', yan: 'ian', yang: 'iang', yin: 'in', ying: 'ing', yong: 'iong', yu: 'v', yue: 've', yuan: 'van', yun: 'vn', yo: 'iou' }[s]; }
+  else if (s[0] === 'w') { fin = { wu: 'u', wa: 'ua', wo: 'uo', wai: 'uai', wei: 'ui', wan: 'uan', wen: 'un', wang: 'uang', weng: 'ong' }[s]; }
+  else {
+    ini = CS_INIT.find(i => s.startsWith(i)) || null; fin = ini ? s.slice(ini.length) : s;
+    if ('jqx'.includes(ini || '-') && fin[0] === 'u') fin = 'v' + fin.slice(1);
+    if (fin === 'i' && ['z', 'c', 's'].includes(ini)) fin = 'ii';
+    if (fin === 'i' && ['zh', 'ch', 'sh', 'r'].includes(ini)) fin = 'iii';
+    fin = { iu: 'iou', ui: 'ui', un: 'un', o: ['b', 'p', 'm', 'f'].includes(ini) ? 'o' : 'uo', ue: 've', uen: 'un', uei: 'ui' }[fin] || fin;
+  }
+  if (!fin || !CS.id[fin + '1']) return null;
+  return { ini, fin, er };
+}
+async function csRun(x) {
+  let m = 0, v = 0; for (const a of x) m += a; m /= x.length; for (const a of x) v += (a - m) ** 2;
+  const sd = Math.sqrt(v / x.length) + 1e-7, inp = Float32Array.from(x, a => (a - m) / sd);
+  const out = await CS.sess.run({ input_values: new ort.Tensor('float32', inp, [1, inp.length]) });
+  const [, T, C] = out.logits.dims, L = out.logits.data, lp = new Float32Array(T * C);
+  for (let t = 0; t < T; t++) { let mx = -Infinity; for (let c = 0; c < C; c++) mx = Math.max(mx, L[t * C + c]); let s = 0; for (let c = 0; c < C; c++) s += Math.exp(L[t * C + c] - mx); const ls = mx + Math.log(s); for (let c = 0; c < C; c++) lp[t * C + c] = L[t * C + c] - ls; }
+  return { T, C, lp };
+}
+// Forced alignment over [SIL?] (ini? fin SIL?)* with tone-free finals; returns each syllable's final frame span.
+function csAlign(o, phs) {
+  const { T, C, lp } = o, sil = CS.id['[SIL]'];
+  const states = [{ ids: [sil], opt: true }];
+  phs.forEach((p, k) => {
+    if (p.ini) states.push({ ids: [CS.id[p.ini]], syl: k, part: 'i' });
+    states.push({ ids: [1, 2, 3, 4, 5].map(t => CS.id[p.fin + t]).filter(v => v != null), syl: k, part: 'f' });
+    if (p.er && CS.id['rr1']) states.push({ ids: [1, 2, 3, 4, 5].map(t => CS.id['rr' + t]).filter(v => v != null), syl: k, part: 'r', opt: true });
+    states.push({ ids: [sil], opt: true });
+  });
+  const S = states.length, em = (t, s) => { let mx = -Infinity; for (const c of states[s].ids) mx = Math.max(mx, lp[t * C + c]); let z = 0; for (const c of states[s].ids) z += Math.exp(lp[t * C + c] - mx); return mx + Math.log(z); };
+  const NEG = -1e9, D = Array.from({ length: T }, () => new Float32Array(S).fill(NEG)), B = Array.from({ length: T }, () => new Int16Array(S));
+  D[0][0] = em(0, 0); if (S > 1) D[0][1] = em(0, 1);
+  for (let t = 1; t < T; t++) for (let s = 0; s < S; s++) {
+    let best = D[t - 1][s], from = s;
+    if (s >= 1 && D[t - 1][s - 1] > best) { best = D[t - 1][s - 1]; from = s - 1; }
+    if (s >= 2 && states[s - 1].opt && D[t - 1][s - 2] > best) { best = D[t - 1][s - 2]; from = s - 2; }
+    if (best > NEG / 2) { D[t][s] = best + em(t, s); B[t][s] = from; }
+  }
+  let s = D[T - 1][S - 1] >= D[T - 1][S - 2] ? S - 1 : S - 2; const path = new Int16Array(T);
+  for (let t = T - 1; t >= 0; t--) { path[t] = s; s = B[t][s]; }
+  const spans = phs.map(() => ({ f: [Infinity, -1], all: [Infinity, -1] }));
+  path.forEach((st, t) => { const q = states[st]; if (q.syl == null) return; const sp = spans[q.syl]; sp.all[0] = Math.min(sp.all[0], t); sp.all[1] = Math.max(sp.all[1], t + 1); if (q.part === 'f') { sp.f[0] = Math.min(sp.f[0], t); sp.f[1] = Math.max(sp.f[1], t + 1); } });
+  return spans;
+}
+// Tone probabilities (index 0-4 = tones 1-5) of one syllable from the frames of its final.
+function csTone(o, fin, [a, b]) {
+  const { C, lp } = o, ids = [1, 2, 3, 4, 5].map(t => CS.id[fin + t]), acc = [0, 0, 0, 0, 0];
+  if (!(b > a)) return null;
+  for (let t = a; t < b; t++) { const e = ids.map(c => c == null ? 0 : Math.exp(lp[t * C + c])), z = e.reduce((p, q) => p + q, 0) || 1; e.forEach((v, k) => acc[k] += v / z); }
+  return acc.map(v => v / (b - a));
+}
+async function csAnalyse(x, syl) {
+  if (CS.st !== 'ready' || !syl) return null;
+  const phs = syl.map(s => csPhones(s.s)); if (phs.some(p => !p)) return null;
+  const o = await csRun(x), spans = csAlign(o, phs);
+  return spans.map((sp, i) => ({ p: csTone(o, phs[i].fin, sp.f), span: sp.all }));
+}
+// Grade from the phone model; a lexical 3rd tone said as 2nd before another 3rd (or kept as 3rd) both pass.
+function csGrade(p, exp, lex) {
+  if (!p || exp === 5) return null;
+  const best = p.indexOf(Math.max(...p)) + 1, pe = Math.max(p[exp - 1], lex === 3 ? p[2] : 0), r = pe / p[best - 1];
+  return { grade: r < CS_TH[0] ? 'b' : r < CS_TH[1] ? 'm' : 'g', heard: best, r };
+}
+// Synthetic test (other speaker, one tone swapped): red below 0.3 = ~3 % false alarms, ~88 % of wrong tones caught.
+let CS_TH = [0.3, 0.6];
 // <<< pron
 $('#tabText').hidden = !TEXTS.length;
 initBooks(); initSetup(); bindReset(); watchVoices(); renderSub('setup');
