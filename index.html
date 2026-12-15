@@ -2482,6 +2482,9 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- speaking check: tones judged from the voice itself ----------
+// Copy of the app outside claude.ai, where the microphone is allowed (claude.ai blocks it inside artifacts).
+const MIC_SITE = 'https://dtrung1501.github.io/luyen-tieng-trung/';
+const micSiteLink = () => location.href.startsWith(MIC_SITE) ? '' : `<br><a class="btn primary" href="${MIC_SITE}" target="_blank" rel="noopener">🎤 ${PT('Mở bản dùng được micro ↗', 'Open the version with microphone ↗')}</a>`;
 // Record (microphone, or a recorded file as fallback) -> pitch track (YIN) -> split into syllables ->
 // compare each syllable's contour with tone templates and with the sample clip. Everything stays in the browser.
 
@@ -2781,7 +2784,7 @@ async function spkMic() {
     let st = ''; try { st = (await navigator.permissions.query({ name: 'microphone' })).state; } catch (er) {}
     const how = PT(`<b>Cách mở lại quyền micro:</b><br>• Chrome Android: bấm biểu tượng 🔒/⚙ cạnh địa chỉ claude.ai → Quyền → Micrô → Cho phép, rồi tải lại trang.<br>• iPhone Safari: bấm “aA” cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép (và Cài đặt → Safari → Micrô → Hỏi).<br>• Máy tính Chrome/Edge: bấm 🔒 cạnh địa chỉ → Micrô → Cho phép, rồi tải lại.<br>• Trong app Claude (điện thoại/máy tính) micro thường bị chặn hẳn: mở link bằng trình duyệt, hoặc dùng “📁 Dùng file ghi âm”.`,
       'To allow the microphone again: tap the 🔒 next to the address → Microphone → Allow, then reload. In the Claude apps the microphone is usually blocked: open the link in a browser, or use “Use a recording”.');
-    spkRender(PT('Không mở được micro', 'Could not open the microphone') + ` (${esc(e.name || 'error')}${st ? ', ' + esc(st) : ''}).<br>${how}<br><button type="button" class="btn ghost" id="spRetry">${PT('🔄 Thử xin quyền lại', '🔄 Ask again')}</button>`);
+    spkRender(PT('Không mở được micro', 'Could not open the microphone') + ` (${esc(e.name || 'error')}${st ? ', ' + esc(st) : ''}).${micSiteLink()}<br>${how}<br><button type="button" class="btn ghost" id="spRetry">${PT('🔄 Thử xin quyền lại', '🔄 Ask again')}</button>`);
   }
 }
 async function spkFile(f) {
@@ -2867,7 +2870,7 @@ async function shMic() {
     await micStart(x => shAnalyse(x), lv => { const b = $('#spLevel'); if (b) b.style.width = (lv * 100).toFixed(0) + '%'; });
     shRender(PT('Đang nghe… đọc xong sẽ tự dừng.', 'Listening… stops by itself when you finish.'));
   } catch (e) {
-    shRender(PT('Không mở được micro', 'Could not open the microphone') + ` (${esc(e.name || 'error')}). ${PT('Dùng “📁 File ghi âm”, hoặc mở link bằng Chrome/Safari (xem mục Phát âm → Chấm giọng nói).', 'Use “Recording”, or open the link in Chrome/Safari.')}`);
+    shRender(PT('Không mở được micro', 'Could not open the microphone') + ` (${esc(e.name || 'error')}). ${PT('Dùng “📁 File ghi âm”, hoặc mở bản dùng được micro:', 'Use “Recording”, or open the version with microphone:')}${micSiteLink()}`);
   }
 }
 document.addEventListener('click', e => {
