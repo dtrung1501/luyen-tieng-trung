@@ -2667,11 +2667,13 @@ async function refSignal(text) {
 }
 // Microphone recorder: PCM through a ScriptProcessor; stops by itself after speech followed by 0.8 s of quiet, or 6 s.
 const SPK_REC = { on: false };
-async function micStart(onDone, onLevel) {
+async function micStart(onDone, onLevel, maxSec = 8) {
   const ctx = audioCtx(); if (ctx.state === 'suspended') await ctx.resume();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
   const srcN = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
-  let spoke = false, quiet = 0, total = 0, peak = 0;
+  // Quiet = close to the room's own noise level (measured in the first 0.3 s), not relative to the loudest syllable,
+  // so soft syllables and short pauses between words do not end the recording.
+  let spoke = false, quiet = 0, total = 0, noise = null, nAcc = [];
   const stop = () => {
     if (!SPK_REC.on) return; SPK_REC.on = false;
     proc.disconnect(); srcN.disconnect(); stream.getTracks().forEach(t => t.stop());
@@ -2681,9 +2683,11 @@ async function micStart(onDone, onLevel) {
   proc.onaudioprocess = e => {
     const d = new Float32Array(e.inputBuffer.getChannelData(0)); chunks.push(d); total += d.length;
     let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; const r = Math.sqrt(s / d.length);
-    peak = Math.max(peak, r); onLevel && onLevel(Math.min(1, r * 8));
-    if (r > 0.02 && r > peak * 0.3) { spoke = true; quiet = 0; } else if (spoke) quiet += d.length / ctx.sampleRate;
-    if ((spoke && quiet > 0.8) || total / ctx.sampleRate > 6) stop();
+    onLevel && onLevel(Math.min(1, r * 8));
+    const sec = total / ctx.sampleRate;
+    if (noise === null) { nAcc.push(r); if (sec >= 0.3) noise = Math.max(0.003, median(nAcc)); return; }
+    if (r > noise * 3.5 && r > 0.008) { spoke = true; quiet = 0; } else if (spoke) quiet += d.length / ctx.sampleRate;
+    if ((spoke && quiet > 1.6) || sec > maxSec) stop();
   };
   srcN.connect(proc); proc.connect(ctx.destination);
   SPK_REC.on = true; SPK_REC.stop = stop;
@@ -2780,7 +2784,7 @@ async function spkMic() {
   try {
     SPI.res = null;
     await micStart(x => spkAnalyse(x), lv => { const b = $('#spLevel'); if (b) b.style.width = (lv * 100).toFixed(0) + '%'; });
-    spkRender(PT('Đang nghe… đọc xong sẽ tự dừng.', 'Listening… stops by itself when you finish.'));
+    spkRender(PT('Đang nghe… đọc xong im 2 giây sẽ tự dừng, hoặc bấm ■ Dừng.', 'Listening… stops after 2 s of silence, or tap ■ Stop.'));
   } catch (e) {
     // The page cannot re-open the browser's question once it was answered "block": say where to change it.
     let st = ''; try { st = (await navigator.permissions.query({ name: 'microphone' })).state; } catch (er) {}
@@ -2871,8 +2875,8 @@ async function shMic() {
   tAudio.pause();
   try {
     SPI.res = null;
-    await micStart(x => shAnalyse(x), lv => { const b = $('#spLevel'); if (b) b.style.width = (lv * 100).toFixed(0) + '%'; });
-    shRender(PT('Đang nghe… đọc xong sẽ tự dừng.', 'Listening… stops by itself when you finish.'));
+    await micStart(x => shAnalyse(x), lv => { const b = $('#spLevel'); if (b) b.style.width = (lv * 100).toFixed(0) + '%'; }, 25);
+    shRender(PT('Đang nghe… đọc xong im 2 giây sẽ tự dừng, hoặc bấm ■ Dừng.', 'Listening… stops after 2 s of silence, or tap ■ Stop.'));
   } catch (e) {
     shRender(PT('Không mở được micro', 'Could not open the microphone') + ` (${esc(e.name || 'error')}). ${PT('Dùng “📁 File ghi âm”, hoặc mở bản dùng được micro:', 'Use “Recording”, or open the version with microphone:')}${micSiteLink()}`);
   }
