@@ -447,6 +447,7 @@ details.gpt summary::-webkit-details-marker { display: none; }
 .sh-chip i { font-size: 11.5px; font-style: normal; }
 .sh-chip b { font-size: 10.5px; font-weight: 600; color: #d33; }
 .sh-chip b.ok { color: #1a8f4a; }
+.sh-chip b.q { color: inherit; }
 .sh-chip.tap { cursor: pointer; }
 .sh-teach { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0; }
 .sh-stats { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 10px 0; font-size: 14px; line-height: 1.7; }
@@ -2941,13 +2942,12 @@ function alignCompare(you, ref) {
   }
   for (let k = 0; k < n; k++) if (match[k] == null) match[k] = k ? match[k - 1] : 0;
   const pos = new Map(R.map((fi, k) => [fi, k]));
-  const r0 = R[0], r1 = R[R.length - 1], u0 = U[0], u1 = U[U.length - 1];
-  const lin = f => Math.round(u0 + (f - r0) / Math.max(1, r1 - r0) * (u1 - u0));
   return ref.segs.map(([a, b]) => {
     const ks = []; for (let f = a; f < b; f++) if (pos.has(f)) ks.push(pos.get(f));
     if (ks.length < 3) return null;
-    let cov = 0; for (const k of ks) { const g = lin(R[k]); if ([-2, -1, 0, 1, 2].some(o => you.st[g + o] != null)) cov++; }
-    if (cov / ks.length < 0.5) return { d: 9, grade: 'b', hint: PT('không nghe rõ', 'not heard') };
+    // Missing voice = the alignment squeezed this whole book syllable onto almost none of the learner's frames.
+    const uniq = new Set(ks.map(k => match[k])).size;
+    if (uniq < Math.max(3, ks.length * 0.2)) return { d: 9, grade: 'x', hint: PT('không nghe rõ', 'not heard') };
     const rr = ks.map(k => r[k]), uu = ks.map(k => u[match[k]]);
     const off = (uu.reduce((s, v) => s + v, 0) - rr.reduce((s, v) => s + v, 0)) / ks.length;
     const d = Math.sqrt(uu.reduce((s, v, q) => s + (v - rr[q] - off * 0.5) ** 2, 0) / ks.length);
@@ -2974,18 +2974,19 @@ function shResultHtml(r) {
     let c = cmp[i];
     if (ng) { // merge with the comparison against the book: the worse of the two wins
       const sev = { g: 0, m: 1, b: 2 }, tn = PT('nghe như thanh ' + ng.heard, 'sounds like tone ' + ng.heard);
-      if (!c) c = { grade: ng.grade, hint: ng.grade === 'g' ? '' : tn };
+      if (!c || c.grade === 'x') c = { grade: ng.grade, hint: ng.grade === 'g' ? '' : tn };
       else if (sev[ng.grade] > sev[c.grade]) c = { grade: ng.grade, hint: c.hint || tn };
       else if (ng.grade !== 'g' && !c.hint) c = { ...c, hint: tn };
     }
     if (syl[i] && SPI.exp[i] === 5) return `<span class="sh-chip n">${esc(ch)}<i>${esc(py)}</i></span>`;
-    if (!c) return `<span class="sh-chip x">${esc(ch)}<i>${esc(py)}</i></span>`;
+    if (!c || c.grade === 'x') return `<span class="sh-chip x" title="${PT('không nghe rõ', 'not heard')}">${esc(ch)}<i>${esc(py)}</i><b class="q">?</b></span>`;
     r.grades = r.grades || []; r.grades[i] = c.grade; if (ng) (r.heard = r.heard || [])[i] = ng.heard;
     const fixed = r.fixed && r.fixed[i];
     return `<span class="sh-chip ${fixed ? 'g' : c.grade}${r.nn && r.nn[i] && SPI.exp[i] !== 5 && !r.taught ? ' tap' : ''}" data-ci="${i}" title="${esc(c.hint)}">${esc(ch)}<i>${esc(py)}</i>${fixed ? `<b class="ok">✓ ${PT('đã sửa', 'fixed')}</b>` : c.hint && c.grade !== 'g' ? `<b>${esc(c.hint)}</b>` : ''}</span>`;
   }).join('');
   const gcount = (chips.match(/sh-chip [gmb]"/g) || []), graded = gcount, good = gcount.filter(x => x.includes(' g"')).length;
   return `<div class="fb ${good === graded.length ? 'ok' : 'no'}"><div class="verdict"><span>${PT(`Khớp giọng sách ${good}/${graded.length} âm`, `${good}/${graded.length} syllables match the book`)}</span><span class="hint">${PT('Giống tổng thể', 'Overall')}: <b>${r.sim ?? '—'}%</b></span></div>
+    ${r.ref && r.st.filter(v => v !== null).length < 0.35 * r.ref.st.filter(v => v !== null).length ? `<div class="hint spk-msg">${PT('Micro thu được rất ít giọng của bạn. Thử đọc to hơn, để điện thoại gần miệng hơn, hoặc chỗ yên tĩnh hơn.', 'Very little of your voice was captured. Speak louder or closer to the mic.')}</div>` : ''}
     <div class="sh-chips">${chips}</div>
     ${r.taught ? `<div class="hint">✓ ${PT('Đã ghi nhận, cảm ơn! App sẽ chấm sát giọng bạn hơn.', 'Saved, thanks!')}</div>` : r.nn ? `<div class="sh-teach"><span class="hint">${PT('App chấm đúng chưa? Chữ nào bạn đọc đúng mà bị đỏ/vàng thì bấm vào chữ đó, rồi bấm Lưu.', 'Was this right? Tap any character marked wrong that you said correctly, then Save.')}</span><button type="button" class="btn ghost" data-teach>👍 ${PT('Lưu để app học', 'Save so the app learns')}</button></div>` : ''}
     ${spkSvg(r)}
