@@ -2715,6 +2715,7 @@ function spkRender(msg) {
       <button type="button" class="btn primary spk-mic${SPK_REC.on ? ' rec' : ''}" id="spMic">${SPK_REC.on ? PT('■ Dừng', '■ Stop') : PT('🎤 Ghi âm', '🎤 Record')}</button>
       <label class="btn ghost spk-file">${PT('📁 Dùng file ghi âm', '📁 Use a recording')}<input type="file" accept="audio/*" capture id="spFile" hidden></label>
       <button type="button" class="btn ghost" id="spNext">${PT('Từ khác →', 'Next →')}</button>
+      ${meBtn()}
     </div>
     <div class="spk-level"><i id="spLevel"></i></div>
     ${msg ? `<div class="hint spk-msg">${msg}</div>` : ''}
@@ -2763,6 +2764,7 @@ function spkSvg(r) {
   return `<svg class="spk-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${PT('Đường cao độ', 'Pitch contour')}">${grid}${r.ref ? line(r.ref.st, 'ref') : ''}${line(r.st, 'you')}</svg>`;
 }
 async function spkAnalyse(x) {
+  SPI.rec = x;
   spkRender(PT('Đang phân tích…', 'Analysing…'));
   await new Promise(r => setTimeout(r, 30));
   const n = SPI.syl.length, raw = analyse(x, n), est = baseFrom(raw.med, SPI.exp);
@@ -2845,6 +2847,7 @@ function shRender(msg) {
       <button type="button" class="btn ghost" id="shPlay">🔊 ${PT('Nghe câu', 'Listen')}</button>
       <button type="button" class="btn primary spk-mic${SPK_REC.on ? ' rec' : ''}" id="shMic">${SPK_REC.on ? PT('■ Dừng', '■ Stop') : PT('🎤 Đọc theo', '🎤 Read it')}</button>
       <label class="btn ghost spk-file">📁 ${PT('File ghi âm', 'Recording')}<input type="file" accept="audio/*" capture id="shFile" hidden></label>
+      ${meBtn()}
     </div>
     <div class="spk-level"><i id="spLevel"></i></div>
     ${msg ? `<div class="hint spk-msg">${msg}</div>` : ''}
@@ -2853,6 +2856,7 @@ function shRender(msg) {
     <div class="hint">${PT('Câu dài thì việc tách từng âm có thể lệch; xem thêm đường cao độ và % giống giọng sách.', 'Long sentences may be split imperfectly; also look at the pitch lines and the match %.')}</div>`;
 }
 async function shAnalyse(x) {
+  SPI.rec = x;
   shRender(PT('Đang phân tích…', 'Analysing…'));
   await new Promise(r => setTimeout(r, 30));
   const it = SPI, n = it.syl ? it.syl.length : Math.max(1, it.han.length), exp = it.exp || [];
@@ -2943,6 +2947,18 @@ function shResultHtml(r) {
     <div class="sh-chips">${chips}</div>${spkSvg(r)}
     <div class="hint">${PT('So với chính giọng đọc trong sách (đã canh theo thời gian). Xanh: khớp · vàng: hơi lệch · đỏ: lệch rõ, kèm gợi ý. Đường cam: bạn · xám: sách.', 'Compared with the book voice, time-aligned. Green: match · amber: a bit off · red: clearly off. Orange: you · grey: book.')}</div></div>`;
 }
+
+// Play back the learner's last recording (kept as 16 kHz mono).
+let meSrc = null;
+function playMe() {
+  const x = SPI && SPI.rec; if (!x) return;
+  const ctx = audioCtx(); if (ctx.state === 'suspended') ctx.resume();
+  if (meSrc) { try { meSrc.stop(); } catch (e) {} }
+  const b = ctx.createBuffer(1, x.length, SR); b.copyToChannel(x, 0);
+  meSrc = ctx.createBufferSource(); meSrc.buffer = b; meSrc.connect(ctx.destination); meSrc.start();
+}
+const meBtn = () => SPI && SPI.rec ? `<button type="button" class="btn ghost" data-playme>▶ ${PT('Nghe lại giọng bạn', 'Play my recording')}</button>` : '';
+document.addEventListener('click', e => { if (e.target.closest('[data-playme]')) playMe(); });
 // <<< pron
 $('#tabText').hidden = !TEXTS.length;
 initBooks(); initSetup(); bindReset(); watchVoices(); renderSub('setup');
