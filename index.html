@@ -372,6 +372,47 @@ details.gpt summary::-webkit-details-marker { display: none; }
 .dc-res .miss { color: var(--bad); background: var(--bad-soft); border-radius: 4px; }
 .dc-res .extra { color: var(--bad); text-decoration: line-through; opacity: .7; font-size: 18px; }
 .dc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+/* >>> cards css */
+.helpdlg .wbody { padding: 18px; display: grid; gap: 14px; }
+.whead { text-align: center; display: grid; gap: 4px; justify-items: center; }
+.whead .big { font-size: clamp(40px, 13vw, 64px); line-height: 1.15; }
+.whead .big small { font-size: .45em; color: var(--muted); margin-left: 8px; }
+.whead .py { font-size: 20px; display: inline-flex; align-items: center; gap: 8px; }
+.whead .mean { font-size: 17px; font-weight: 600; }
+.wsec, .cf-box { display: grid; gap: 8px; text-align: left; font-size: 14.5px; }
+.wx { border-left: 3px solid var(--line); padding-left: 10px; }
+.wx .z { font-size: 19px; line-height: 1.5; }
+.wx .y { font-size: 13.5px; color: var(--muted); }
+.wx .m { font-size: 14px; }
+mark { background: var(--accent-soft); color: var(--accent); font-weight: 700; border-radius: 4px; padding: 0 2px; }
+.wr { display: flex; gap: 10px; align-items: baseline; }
+.wr > b { font-size: 19px; }
+.wr small { color: var(--muted); }
+.cf-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.cf-box hr { width: 100%; border: 0; border-top: 1px dashed var(--line); margin: 2px 0; }
+.cf-row { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: 12px; align-items: center; padding: 4px 6px; border-radius: 8px; font-size: 14.5px; text-align: left; }
+.cf-row.cur { background: var(--accent-soft); }
+.cf-w { border: 0; background: none; color: inherit; cursor: pointer; display: grid; justify-items: start; padding: 0; }
+.cf-w .han { font-size: 21px; line-height: 1.25; }
+.cf-w .py { font-size: 12.5px; color: var(--muted); }
+#cfList { display: grid; gap: 12px; }
+.cf-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 6px; }
+.cf-card h3 { margin: 0 0 2px; font-size: 20px; color: var(--accent); }
+.cf-ex { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.cf-ex .han { font-size: 18px; }
+.cf-q { font-size: clamp(22px, 6vw, 30px); text-align: center; line-height: 1.6; }
+.fc { border: 1px solid var(--line); border-radius: 16px; padding: 22px 16px; display: grid; gap: 16px; }
+.fc.front { min-height: 300px; place-content: center; justify-items: center; text-align: center; cursor: pointer; }
+.fc-vi { font-size: 24px; display: grid; gap: 4px; }
+.wrap section > .fc-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fc-grade { display: grid; gap: 8px; position: sticky; bottom: 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--card); }
+.fc-grade .btn { padding-inline: 6px; min-height: 50px; }
+.fc-grade .g0 { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+.fc-grade .g2 { border-color: var(--good); color: var(--good); background: var(--good-soft); }
+#viewCards .qbar, #viewConf .qbar { background: var(--card); }
+td.h[data-word] { cursor: pointer; }
+td.h[data-word]:hover { color: var(--accent); }
+/* <<< cards css */
 .dc-score { font-weight: 700; }
 /* Pronunciation tab */
 .psec { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
@@ -573,6 +614,8 @@ details.gpt summary::-webkit-details-marker { display: none; }
     </div>
   </section>
 
+  <section id="viewCards" class="panel" data-noi18n hidden></section>
+  <section id="viewConf" class="panel" data-noi18n hidden></section>
   <section id="viewPron" class="panel" data-noi18n hidden></section>
   <!-- LIST -->
   <section id="viewText" class="panel" hidden>
@@ -611,6 +654,7 @@ details.gpt summary::-webkit-details-marker { display: none; }
   </section>
 </div>
 
+<dialog id="wordDlg" class="helpdlg" data-noi18n></dialog>
 <dialog id="helpDlg" class="helpdlg" data-noi18n aria-label="Hướng dẫn">
   <button class="helpclose" id="helpClose" aria-label="Đóng">✕</button>
   <div class="helpbody" id="helpBody"></div>
@@ -698,7 +742,7 @@ const I18N = {
   'Mặt trước chọn ở mục Thẻ lật: pinyin, chữ Hán hoặc nghĩa. Viết câu ra giấy, lật thẻ so đáp án rồi bấm Nhớ / Chưa nhớ.': 'Pick the card front under Flashcard front: pinyin, characters or meaning. Write the sentence on paper, flip to compare, then tap Knew it / Didn\'t know.',
   'Chữ nhỏ hơn': 'Smaller text', 'Chữ to hơn': 'Larger text', 'Giao diện sáng/tối': 'Light/dark theme',
   '◐ Tự động': '◐ Auto', '☀ Sáng': '☀ Light', '☾ Tối': '☾ Dark',
-  'Danh sách từ': 'Word list', 'Luyện tập': 'Practice', 'Nghe bài khóa': 'Listen', 'Nghe chép': 'Dictation', 'Đọc theo': 'Shadowing', 'Danh sách ngữ pháp': 'Grammar list',
+  'Danh sách từ': 'Word list', 'Thẻ từ': 'Flashcards', 'Từ dễ nhầm': 'Easily confused', 'Luyện tập': 'Practice', 'Nghe bài khóa': 'Listen', 'Nghe chép': 'Dictation', 'Đọc theo': 'Shadowing', 'Danh sách ngữ pháp': 'Grammar list',
   'Chọn bài': 'Lessons', 'Tất cả': 'All', 'Bỏ chọn': 'None', 'Chọn cả quyển': 'Select whole book', 'Bỏ chọn cả quyển': 'Clear whole book',
   'Vạch xanh dưới mỗi bài = tỉ lệ từ bạn đã nhớ chắc (đúng 2 lần liên tiếp).': 'The bar under each lesson = share of words you know well (right twice in a row).',
   'Tuỳ chọn': 'Options', 'Dạng kiểm tra': 'Quiz type', 'Số câu': 'Questions', 'Chữ': 'Script', 'Tốc độ đọc': 'Speech speed',
@@ -796,7 +840,7 @@ const I18N_ALL = {
   'Mặt trước chọn ở mục Thẻ lật: pinyin, chữ Hán hoặc nghĩa. Viết câu ra giấy, lật thẻ so đáp án rồi bấm Nhớ / Chưa nhớ.': '在「字卡正面」選拼音、漢字或意思。把句子寫在紙上，翻卡對答案，再按「記得」或「還不記得」。',
   'Chữ nhỏ hơn': '字小一點', 'Chữ to hơn': '字大一點', 'Giao diện sáng/tối': '淺色／深色',
   '◐ Tự động': '◐ 自動', '☀ Sáng': '☀ 淺色', '☾ Tối': '☾ 深色',
-  'Danh sách từ': '生詞表', 'Luyện tập': '練習', 'Nghe bài khóa': '聽課文', 'Nghe chép': '聽寫', 'Đọc theo': '跟讀', 'Danh sách ngữ pháp': '語法列表',
+  'Danh sách từ': '生詞表', 'Thẻ từ': '生詞卡', 'Từ dễ nhầm': '易混淆詞', 'Luyện tập': '練習', 'Nghe bài khóa': '聽課文', 'Nghe chép': '聽寫', 'Đọc theo': '跟讀', 'Danh sách ngữ pháp': '語法列表',
   'Chọn bài': '選課', 'Tất cả': '全選', 'Bỏ chọn': '全不選', 'Chọn cả quyển': '選整冊', 'Bỏ chọn cả quyển': '取消整冊',
   'Vạch xanh dưới mỗi bài = tỉ lệ từ bạn đã nhớ chắc (đúng 2 lần liên tiếp).': '每課下方的進度條＝已經記熟的生詞比例（連續答對兩次）。',
   'Tuỳ chọn': '選項', 'Dạng kiểm tra': '題型', 'Số câu': '題數', 'Chữ': '字體', 'Tốc độ đọc': '朗讀速度',
@@ -891,7 +935,7 @@ const I18N_ALL = {
   'Mặt trước chọn ở mục Thẻ lật: pinyin, chữ Hán hoặc nghĩa. Viết câu ra giấy, lật thẻ so đáp án rồi bấm Nhớ / Chưa nhớ.': '在“字卡正面”选拼音、汉字或意思。把句子写在纸上，翻卡对答案，再按“记得”或“还不记得”。',
   'Chữ nhỏ hơn': '字小一点', 'Chữ to hơn': '字大一点', 'Giao diện sáng/tối': '浅色／深色',
   '◐ Tự động': '◐ 自动', '☀ Sáng': '☀ 浅色', '☾ Tối': '☾ 深色',
-  'Danh sách từ': '生词表', 'Luyện tập': '练习', 'Nghe bài khóa': '听课文', 'Nghe chép': '听写', 'Đọc theo': '跟读', 'Danh sách ngữ pháp': '语法列表',
+  'Danh sách từ': '生词表', 'Thẻ từ': '生词卡', 'Từ dễ nhầm': '易混淆词', 'Luyện tập': '练习', 'Nghe bài khóa': '听课文', 'Nghe chép': '听写', 'Đọc theo': '跟读', 'Danh sách ngữ pháp': '语法列表',
   'Chọn bài': '选课', 'Tất cả': '全选', 'Bỏ chọn': '全不选', 'Chọn cả quyển': '选整册', 'Bỏ chọn cả quyển': '取消整册',
   'Vạch xanh dưới mỗi bài = tỉ lệ từ bạn đã nhớ chắc (đúng 2 lần liên tiếp).': '每课下方的进度条＝已经记熟的生词比例（连续答对两次）。',
   'Tuỳ chọn': '选项', 'Dạng kiểm tra': '题型', 'Số câu': '题数', 'Chữ': '字体', 'Tốc độ đọc': '朗读速度',
@@ -1350,7 +1394,8 @@ function wordCard(w) {
     ${hvLine(w)}
     ${w.ex ? `<div class="ex">Ví dụ: <span class="han">${esc(w.ex)}</span></div>` : ''}
     ${w.note ? `<div class="your">Ghi chú: ${esc(w.note)}</div>` : ''}
-    ${alts.length ? `<div class="your">Viết <span class="han">${alts.map(esc).join('、')}</span> cũng tính đúng (cùng nghĩa).</div>` : ''}`;
+    ${alts.length ? `<div class="your">Viết <span class="han">${alts.map(esc).join('、')}</span> cũng tính đúng (cùng nghĩa).</div>` : ''}
+    <div data-noi18n>${exHtml(examplesOf(w, 1))}</div>${confHtml(w)}`;
 }
 function selfGrade() {
   const w = Q.items[Q.i].w;
@@ -1424,7 +1469,7 @@ function showResult() {
 let listL = new Set([...BOOK_LESSONS, NOTE]);
 function rowHtml(w) {
   const d = mastered(w) ? 'ok' : weak(w) ? 'weak' : '';
-  return `<tr><td class="h han">${hzBoth(w)}</td><td class="p py">${esc(w.p)}</td><td>${esc(w.v)}<div class="hint">${esc(w.e)} · ${esc(w.c)}</div>${hvLine(w)}${w.ex ? `<div class="hint han">${esc(w.ex)}</div>` : ''}</td><td class="n">${lessonName(w.l)}</td><td><span class="dot ${d}"></span> ${spkBtn(w)}</td></tr>`;
+  return `<tr><td class="h han" data-word="${w.id}">${hzBoth(w)}</td><td class="p py">${esc(w.p)}</td><td>${esc(w.v)}<div class="hint">${esc(w.e)} · ${esc(w.c)}</div>${hvLine(w)}${w.ex ? `<div class="hint han">${esc(w.ex)}</div>` : ''}</td><td class="n">${lessonName(w.l)}</td><td><span class="dot ${d}"></span> ${spkBtn(w)}</td></tr>`;
 }
 function renderList() {
   $('#listChips').innerHTML = bookChips(allLessons(), l => `<button class="chip${l === NOTE ? ' note' : ''}" aria-pressed="${listL.has(l)}" data-l="${l}"><b>${chipLabel(l)}</b></button>`, l => listL.has(l));
@@ -1452,11 +1497,14 @@ function bindReset() {
 let curTab = 'vocab', vSub = 'setup';
 function renderSub(v) {
   const visible = ['setup', 'list', 'gram', 'text', 'pron'].includes(v);
-  $('#subnav').hidden = !visible;
-  if (!visible) return;
+  const shown = visible || v === 'cards' || v === 'conf';
+  $('#subnav').hidden = !shown;
+  if (!shown) return;
   const items = curTab === 'vocab' ? [['list', 'Danh sách từ'], ['setup', 'Luyện tập']] : curTab === 'pron' ? [['guide', 'Hướng dẫn phát âm'], ['drill', 'Luyện nghe thanh'], ['speak', 'Chấm giọng nói']] : curTab === 'text' ? [['read', 'Nghe bài khóa'], ['dict', 'Nghe chép'], ['shadow', 'Đọc theo']] : [['list', 'Danh sách ngữ pháp'], ['prac', 'Luyện tập']];
   const cur = curTab === 'vocab' ? (v === 'list' ? 'list' : 'setup') : curTab === 'pron' ? pp.sub : curTab === 'text' ? tp.sub : gp.sub;
-  $('#subTabs').innerHTML = items.map(([k, l]) => `<button role="tab" data-sub="${k}" aria-selected="${k === cur}">${l}</button>`).join('');
+  if (curTab === 'vocab') items.splice(1, 0, ['cards', 'Thẻ từ'], ['conf', 'Từ dễ nhầm']);
+  const on = v === 'cards' || v === 'conf' ? v : cur;
+  $('#subTabs').innerHTML = items.map(([k, l]) => `<button role="tab" data-sub="${k}" aria-selected="${k === on}">${l}</button>`).join('');
 }
 $('#subTabs').onclick = e => {
   const b = e.target.closest('[data-sub]'); if (!b) return;
@@ -1466,13 +1514,15 @@ $('#subTabs').onclick = e => {
   else { gp.sub = b.dataset.sub; gSave(); show('gram'); }
 };
 function show(v) {
-  const VIEWS = { setup: '#viewSetup', quiz: '#viewQuiz', result: '#viewResult', list: '#viewList', gram: '#viewGram', gquiz: '#viewGQuiz', text: '#viewText', pron: '#viewPron' };
+  const VIEWS = { cards: '#viewCards', conf: '#viewConf', setup: '#viewSetup', quiz: '#viewQuiz', result: '#viewResult', list: '#viewList', gram: '#viewGram', gquiz: '#viewGQuiz', text: '#viewText', pron: '#viewPron' };
   Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = v !== k; });
   if (v === 'setup' || v === 'list' || v === 'quiz') curTab = 'vocab';
   if (v === 'gram' || v === 'gquiz') curTab = 'gram';
   if (v === 'pron') curTab = 'pron';
   if (v === 'text') curTab = 'text'; else tAudio.pause();
-  if (v === 'setup' || v === 'list') vSub = v;
+  if (v === 'cards' || v === 'conf') curTab = 'vocab';
+  if (v === 'setup' || v === 'list' || v === 'cards' || v === 'conf') vSub = v;
+  exAudio.pause();
   $('#tabVocab').setAttribute('aria-selected', curTab === 'vocab'); $('#tabGram').setAttribute('aria-selected', curTab === 'gram'); $('#tabText').setAttribute('aria-selected', curTab === 'text'); $('#tabPron').setAttribute('aria-selected', curTab === 'pron');
   renderSub(v);
   if (v === 'gram') renderGram();
@@ -1481,6 +1531,8 @@ function show(v) {
   if (v !== 'quiz' && pendingSheet) { const p = pendingSheet; pendingSheet = null; applySheet(p.rows, p.at); }
   if (v === 'setup') { renderLessonChips(); updateHint(); }
   if (v === 'list') renderList();
+  if (v === 'cards') renderCards();
+  if (v === 'conf') renderConf();
   window.scrollTo(0, 0);
 }
 $('#tabVocab').onclick = () => show(Q && Q.active ? 'quiz' : vSub);
@@ -1845,7 +1897,7 @@ document.querySelectorAll('.tipbox').forEach(t => t.addEventListener('click', e 
 document.addEventListener('click', () => closeTips(null));
 
 // ---------- user guide ----------
-const GUIDE = {"vi": "<h2>Hướng dẫn sử dụng</h2>\n<p>App ôn <b>生詞</b>, <b>語法</b> và <b>課文</b> của bộ 時代華語. Tiến độ (từ đúng/sai, lựa chọn) được lưu trên máy và tự đồng bộ theo tài khoản claude.ai, nên ôn trên laptop hay điện thoại đều thấy cùng tiến độ (☁ cạnh tiêu đề).</p>\n<h3>📚 Từ vựng</h3>\n<ul>\n<li><b>Danh sách từ</b>: xem từ theo bài, tìm theo chữ Hán, pinyin (không dấu cũng được) hoặc nghĩa; bấm 🔊 để nghe.</li>\n<li><b>Luyện tập</b>: chọn bài (hoặc <i>Chọn cả quyển</i>), chọn dạng kiểm tra, số câu rồi bấm <b>Bắt đầu</b>. Bấm <b>?</b> cạnh “Dạng kiểm tra” để xem giải thích từng dạng.</li>\n<li>Từ trả lời sai được hỏi lại; app nhớ từ hay sai để bạn <b>Ôn lại từ hay sai</b>. Vạch dưới mỗi bài = tỉ lệ từ đã nhớ chắc.</li>\n<li>Bật <b>Tự sang câu tiếp khi trả lời đúng</b> để làm nhanh hơn.</li>\n</ul>\n<h3>📐 Ngữ pháp</h3>\n<ul>\n<li><b>Danh sách ngữ pháp</b>: cấu trúc, giải thích và câu ví dụ có âm thanh.</li>\n<li><b>Luyện tập</b>: Sắp xếp câu, Điền từ (tự chấm) hoặc Thẻ lật (viết ra giấy rồi tự chấm).</li>\n</ul>\n<h3>🎧 Bài khóa</h3>\n<ul>\n<li><b>Nghe bài khóa</b>: bấm ▶ hoặc bấm vào một câu để nghe từ câu đó; ⏮ ⏭ để lùi/tiến từng câu. Bật/tắt pinyin, nghĩa và chỉnh tốc độ.</li>\n<li><b>Khi nghe hết bài</b>: Dừng, Lặp lại bài này, Nghe liên tiếp (tự sang bài sau) hoặc Bài ngẫu nhiên.</li>\n<li><b>Nghe chép</b>: nghe từng câu rồi gõ lại bằng chữ Hán; app đánh dấu chữ thiếu/sai.</li>\n</ul>\n<h3>📒 Sổ tay</h3>\n<p>Từ bạn tự ghi trong Google Sheet được thêm vào mục <b>Sổ tay</b> (chỉ khi mở app trên claude.ai).</p>\n<h3>⚙️ Tuỳ chỉnh</h3>\n<ul>\n<li><b>A− / A+</b>: cỡ chữ · <b>◐</b>: sáng / tối / tự động · <b>🌐</b>: ngôn ngữ giao diện (VI, EN, 繁中, 简中).</li>\n<li><b>Chữ</b>: hiện chữ Phồn thể hoặc Giản thể.</li>\n</ul>\n<h3>⌨️ Phím tắt &amp; 📱 điện thoại</h3>\n<ul>\n<li><b>1–4</b> chọn đáp án · <b>Enter</b> sang câu tiếp · <b>Space</b> lật thẻ.</li>\n<li>Trên điện thoại: nút <b>Câu tiếp</b> luôn ở cuối màn hình; vuốt sang trái trên thẻ câu hỏi để sang câu tiếp.</li>\n</ul>", "en": "<h2>How to use</h2>\n<p>Review the <b>vocabulary</b>, <b>grammar</b> and <b>texts</b> of 時代華語. Your progress (right/wrong answers, settings) is saved on this device and synced to your claude.ai account, so laptop and phone stay in step (☁ next to the title).</p>\n<h3>📚 Vocabulary</h3>\n<ul>\n<li><b>Word list</b>: browse words by lesson, search by characters, pinyin (tones optional) or meaning; tap 🔊 to listen.</li>\n<li><b>Practice</b>: pick lessons (or <i>Select whole book</i>), a quiz type and the number of questions, then <b>Start</b>. Tap <b>?</b> next to “Quiz type” to see what each type does.</li>\n<li>Missed words come back again, and the app remembers your weak words for <b>Review weak words</b>. The bar under each lesson = share of words you know well.</li>\n<li>Turn on <b>Auto-advance after a correct answer</b> to go faster.</li>\n</ul>\n<h3>📐 Grammar</h3>\n<ul>\n<li><b>Grammar list</b>: patterns, explanations and example sentences with audio.</li>\n<li><b>Practice</b>: Sentence order, Fill in the blank (auto-graded) or Flashcards (write on paper, grade yourself).</li>\n</ul>\n<h3>🎧 Texts</h3>\n<ul>\n<li><b>Listen</b>: tap ▶ or any sentence to play from there; ⏮ ⏭ jump one sentence. Toggle pinyin and meaning, change the speed.</li>\n<li><b>When a text ends</b>: Stop, Repeat this text, Play the next text, or Random text.</li>\n<li><b>Dictation</b>: hear each sentence and type it in characters; missing or wrong characters are marked.</li>\n</ul>\n<h3>📒 Notebook</h3>\n<p>Words you add to your Google Sheet appear under <b>Notebook</b> (only when the app is opened on claude.ai).</p>\n<h3>⚙️ Settings</h3>\n<ul>\n<li><b>A− / A+</b>: text size · <b>◐</b>: light / dark / auto · <b>🌐</b>: interface language (VI, EN, 繁中, 简中).</li>\n<li><b>Script</b>: show Traditional or Simplified characters.</li>\n</ul>\n<h3>⌨️ Shortcuts &amp; 📱 phones</h3>\n<ul>\n<li><b>1–4</b> pick an answer · <b>Enter</b> next question · <b>Space</b> flip card.</li>\n<li>On phones the <b>Next</b> button stays at the bottom of the screen; swipe left on the question card to move on.</li>\n</ul>", "zht": "<h2>使用說明</h2>\n<p>複習《時代華語》的<b>生詞</b>、<b>語法</b>和<b>課文</b>。學習紀錄（答對答錯、設定）會存在這台裝置上，並同步到你的 claude.ai 帳號，筆電和手機都能接著練（標題旁的 ☁）。</p>\n<h3>📚 生詞</h3>\n<ul>\n<li><b>生詞表</b>：依課查看生詞，可用漢字、拼音（可不標聲調）或意思搜尋；按 🔊 聽發音。</li>\n<li><b>練習</b>：選課（或<i>選整冊</i>）、題型和題數，再按<b>開始</b>。按「題型」旁的 <b>?</b> 可以看每種題型的說明。</li>\n<li>答錯的詞會再出現；app 會記住常錯的詞，方便<b>複習常錯的詞</b>。每課下方的進度條＝已記熟的比例。</li>\n<li>打開<b>答對自動跳下一題</b>，練習更快。</li>\n</ul>\n<h3>📐 語法</h3>\n<ul>\n<li><b>語法列表</b>：句型、說明和有聲音的例句。</li>\n<li><b>練習</b>：排列句子、填空（自動評分）或字卡（寫在紙上再自己評分）。</li>\n</ul>\n<h3>🎧 課文</h3>\n<ul>\n<li><b>聽課文</b>：按 ▶ 或點任何一句從那裡開始播放；⏮ ⏭ 跳上一句／下一句。可開關拼音和意思，調整速度。</li>\n<li><b>課文播完後</b>：停止、重複這課、連續播放或隨機一課。</li>\n<li><b>聽寫</b>：一句一句聽，用漢字打出來；漏掉或寫錯的字會標出來。</li>\n</ul>\n<h3>📒 筆記本</h3>\n<p>你在 Google Sheet 裡記的生詞會出現在<b>筆記本</b>（只有在 claude.ai 上開啟時）。</p>\n<h3>⚙️ 設定</h3>\n<ul>\n<li><b>A− / A+</b>：字的大小 · <b>◐</b>：淺色／深色／自動 · <b>🌐</b>：介面語言（VI、EN、繁中、简中）。</li>\n<li><b>字體</b>：顯示繁體或簡體。</li>\n</ul>\n<h3>⌨️ 快捷鍵與 📱 手機</h3>\n<ul>\n<li><b>1–4</b> 選答案 · <b>Enter</b> 下一題 · <b>Space</b> 翻卡。</li>\n<li>在手機上，<b>下一題</b>按鈕固定在螢幕下方；在題目卡上往左滑也能到下一題。</li>\n</ul>", "zhs": "<h2>使用说明</h2>\n<p>复习《時代華語》的<b>生词</b>、<b>语法</b>和<b>课文</b>。学习纪录（答对答错、设定）会存在这台装置上，并同步到你的 claude.ai 账号，笔电和手机都能接着练（标题旁的 ☁）。</p>\n<h3>📚 生词</h3>\n<ul>\n<li><b>生词表</b>：依课查看生词，可用汉字、拼音（可不标声调）或意思搜寻；按 🔊 听发音。</li>\n<li><b>练习</b>：选课（或<i>选整册</i>）、题型和题数，再按<b>开始</b>。按“题型”旁的 <b>?</b> 可以看每种题型的说明。</li>\n<li>答错的词会再出现；app 会记住常错的词，方便<b>复习常错的词</b>。每课下方的进度条＝已记熟的比例。</li>\n<li>打开<b>答对自动跳下一题</b>，练习更快。</li>\n</ul>\n<h3>📐 语法</h3>\n<ul>\n<li><b>语法列表</b>：句型、说明和有声音的例句。</li>\n<li><b>练习</b>：排列句子、填空（自动评分）或字卡（写在纸上再自己评分）。</li>\n</ul>\n<h3>🎧 课文</h3>\n<ul>\n<li><b>听课文</b>：按 ▶ 或点任何一句从那里开始播放；⏮ ⏭ 跳上一句／下一句。可开关拼音和意思，调整速度。</li>\n<li><b>课文播完后</b>：停止、重复这课、连续播放或随机一课。</li>\n<li><b>听写</b>：一句一句听，用汉字打出来；漏掉或写错的字会标出来。</li>\n</ul>\n<h3>📒 笔记本</h3>\n<p>你在 Google Sheet 里记的生词会出现在<b>笔记本</b>（只有在 claude.ai 上开启时）。</p>\n<h3>⚙️ 设定</h3>\n<ul>\n<li><b>A− / A+</b>：字的大小 · <b>◐</b>：浅色／深色／自动 · <b>🌐</b>：界面语言（VI、EN、繁中、简中）。</li>\n<li><b>字体</b>：显示繁体或简体。</li>\n</ul>\n<h3>⌨️ 快捷键与 📱 手机</h3>\n<ul>\n<li><b>1–4</b> 选答案 · <b>Enter</b> 下一题 · <b>Space</b> 翻卡。</li>\n<li>在手机上，<b>下一题</b>按钮固定在萤幕下方；在题目卡上往左滑也能到下一题。</li>\n</ul>"};
+const GUIDE = {"vi": "<h2>Hướng dẫn sử dụng</h2>\n<p>App ôn <b>生詞</b>, <b>語法</b> và <b>課文</b> của bộ 時代華語. Tiến độ (từ đúng/sai, lựa chọn) được lưu trên máy và tự đồng bộ theo tài khoản claude.ai, nên ôn trên laptop hay điện thoại đều thấy cùng tiến độ (☁ cạnh tiêu đề).</p>\n<h3>📚 Từ vựng</h3>\n<ul>\n<li><b>Danh sách từ</b>: xem từ theo bài, tìm theo chữ Hán, pinyin (không dấu cũng được) hoặc nghĩa; bấm 🔊 để nghe.</li>\n<li><b>Thẻ từ</b>: nhìn mặt trước, đoán, lật thẻ rồi tự chấm Chưa nhớ / Mang máng / Đã nhớ; thẻ chưa nhớ sẽ hiện lại.</li>\n<li><b>Từ dễ nhầm</b>: so sánh các từ hay lẫn và luyện chọn từ đúng.</li>\n<li>Bấm vào <b>chữ Hán</b> trong Danh sách từ để xem câu trong sách, từ dễ nhầm và từ cùng chữ.</li>\n<li><b>Luyện tập</b>: chọn bài (hoặc <i>Chọn cả quyển</i>), chọn dạng kiểm tra, số câu rồi bấm <b>Bắt đầu</b>. Bấm <b>?</b> cạnh “Dạng kiểm tra” để xem giải thích từng dạng.</li>\n<li>Từ trả lời sai được hỏi lại; app nhớ từ hay sai để bạn <b>Ôn lại từ hay sai</b>. Vạch dưới mỗi bài = tỉ lệ từ đã nhớ chắc.</li>\n<li>Bật <b>Tự sang câu tiếp khi trả lời đúng</b> để làm nhanh hơn.</li>\n</ul>\n<h3>📐 Ngữ pháp</h3>\n<ul>\n<li><b>Danh sách ngữ pháp</b>: cấu trúc, giải thích và câu ví dụ có âm thanh.</li>\n<li><b>Luyện tập</b>: Sắp xếp câu, Điền từ (tự chấm) hoặc Thẻ lật (viết ra giấy rồi tự chấm).</li>\n</ul>\n<h3>🎧 Bài khóa</h3>\n<ul>\n<li><b>Nghe bài khóa</b>: bấm ▶ hoặc bấm vào một câu để nghe từ câu đó; ⏮ ⏭ để lùi/tiến từng câu. Bật/tắt pinyin, nghĩa và chỉnh tốc độ.</li>\n<li><b>Khi nghe hết bài</b>: Dừng, Lặp lại bài này, Nghe liên tiếp (tự sang bài sau) hoặc Bài ngẫu nhiên.</li>\n<li><b>Nghe chép</b>: nghe từng câu rồi gõ lại bằng chữ Hán; app đánh dấu chữ thiếu/sai.</li>\n</ul>\n<h3>📒 Sổ tay</h3>\n<p>Từ bạn tự ghi trong Google Sheet được thêm vào mục <b>Sổ tay</b> (chỉ khi mở app trên claude.ai).</p>\n<h3>⚙️ Tuỳ chỉnh</h3>\n<ul>\n<li><b>A− / A+</b>: cỡ chữ · <b>◐</b>: sáng / tối / tự động · <b>🌐</b>: ngôn ngữ giao diện (VI, EN, 繁中, 简中).</li>\n<li><b>Chữ</b>: hiện chữ Phồn thể hoặc Giản thể.</li>\n</ul>\n<h3>⌨️ Phím tắt &amp; 📱 điện thoại</h3>\n<ul>\n<li><b>1–4</b> chọn đáp án · <b>Enter</b> sang câu tiếp · <b>Space</b> lật thẻ.</li>\n<li>Trên điện thoại: nút <b>Câu tiếp</b> luôn ở cuối màn hình; vuốt sang trái trên thẻ câu hỏi để sang câu tiếp.</li>\n</ul>", "en": "<h2>How to use</h2>\n<p>Review the <b>vocabulary</b>, <b>grammar</b> and <b>texts</b> of 時代華語. Your progress (right/wrong answers, settings) is saved on this device and synced to your claude.ai account, so laptop and phone stay in step (☁ next to the title).</p>\n<h3>📚 Vocabulary</h3>\n<ul>\n<li><b>Word list</b>: browse words by lesson, search by characters, pinyin (tones optional) or meaning; tap 🔊 to listen.</li>\n<li><b>Flashcards</b>: recall, flip, then grade yourself; forgotten cards come back.</li>\n<li><b>Easily confused</b>: compare similar words and practise choosing (explanations in Vietnamese).</li>\n<li>Tap the <b>characters</b> in the word list for textbook sentences and related words.</li>\n<li><b>Practice</b>: pick lessons (or <i>Select whole book</i>), a quiz type and the number of questions, then <b>Start</b>. Tap <b>?</b> next to “Quiz type” to see what each type does.</li>\n<li>Missed words come back again, and the app remembers your weak words for <b>Review weak words</b>. The bar under each lesson = share of words you know well.</li>\n<li>Turn on <b>Auto-advance after a correct answer</b> to go faster.</li>\n</ul>\n<h3>📐 Grammar</h3>\n<ul>\n<li><b>Grammar list</b>: patterns, explanations and example sentences with audio.</li>\n<li><b>Practice</b>: Sentence order, Fill in the blank (auto-graded) or Flashcards (write on paper, grade yourself).</li>\n</ul>\n<h3>🎧 Texts</h3>\n<ul>\n<li><b>Listen</b>: tap ▶ or any sentence to play from there; ⏮ ⏭ jump one sentence. Toggle pinyin and meaning, change the speed.</li>\n<li><b>When a text ends</b>: Stop, Repeat this text, Play the next text, or Random text.</li>\n<li><b>Dictation</b>: hear each sentence and type it in characters; missing or wrong characters are marked.</li>\n</ul>\n<h3>📒 Notebook</h3>\n<p>Words you add to your Google Sheet appear under <b>Notebook</b> (only when the app is opened on claude.ai).</p>\n<h3>⚙️ Settings</h3>\n<ul>\n<li><b>A− / A+</b>: text size · <b>◐</b>: light / dark / auto · <b>🌐</b>: interface language (VI, EN, 繁中, 简中).</li>\n<li><b>Script</b>: show Traditional or Simplified characters.</li>\n</ul>\n<h3>⌨️ Shortcuts &amp; 📱 phones</h3>\n<ul>\n<li><b>1–4</b> pick an answer · <b>Enter</b> next question · <b>Space</b> flip card.</li>\n<li>On phones the <b>Next</b> button stays at the bottom of the screen; swipe left on the question card to move on.</li>\n</ul>", "zht": "<h2>使用說明</h2>\n<p>複習《時代華語》的<b>生詞</b>、<b>語法</b>和<b>課文</b>。學習紀錄（答對答錯、設定）會存在這台裝置上，並同步到你的 claude.ai 帳號，筆電和手機都能接著練（標題旁的 ☁）。</p>\n<h3>📚 生詞</h3>\n<ul>\n<li><b>生詞表</b>：依課查看生詞，可用漢字、拼音（可不標聲調）或意思搜尋；按 🔊 聽發音。</li>\n<li><b>生詞卡</b>：先想，再翻面自己評分；忘記的卡片會再出現。</li>\n<li><b>易混淆詞</b>：比較相近的詞並練習選詞（越南文說明）。</li>\n<li>在生詞表點<b>漢字</b>，可以看課本例句和相關詞。</li>\n<li><b>練習</b>：選課（或<i>選整冊</i>）、題型和題數，再按<b>開始</b>。按「題型」旁的 <b>?</b> 可以看每種題型的說明。</li>\n<li>答錯的詞會再出現；app 會記住常錯的詞，方便<b>複習常錯的詞</b>。每課下方的進度條＝已記熟的比例。</li>\n<li>打開<b>答對自動跳下一題</b>，練習更快。</li>\n</ul>\n<h3>📐 語法</h3>\n<ul>\n<li><b>語法列表</b>：句型、說明和有聲音的例句。</li>\n<li><b>練習</b>：排列句子、填空（自動評分）或字卡（寫在紙上再自己評分）。</li>\n</ul>\n<h3>🎧 課文</h3>\n<ul>\n<li><b>聽課文</b>：按 ▶ 或點任何一句從那裡開始播放；⏮ ⏭ 跳上一句／下一句。可開關拼音和意思，調整速度。</li>\n<li><b>課文播完後</b>：停止、重複這課、連續播放或隨機一課。</li>\n<li><b>聽寫</b>：一句一句聽，用漢字打出來；漏掉或寫錯的字會標出來。</li>\n</ul>\n<h3>📒 筆記本</h3>\n<p>你在 Google Sheet 裡記的生詞會出現在<b>筆記本</b>（只有在 claude.ai 上開啟時）。</p>\n<h3>⚙️ 設定</h3>\n<ul>\n<li><b>A− / A+</b>：字的大小 · <b>◐</b>：淺色／深色／自動 · <b>🌐</b>：介面語言（VI、EN、繁中、简中）。</li>\n<li><b>字體</b>：顯示繁體或簡體。</li>\n</ul>\n<h3>⌨️ 快捷鍵與 📱 手機</h3>\n<ul>\n<li><b>1–4</b> 選答案 · <b>Enter</b> 下一題 · <b>Space</b> 翻卡。</li>\n<li>在手機上，<b>下一題</b>按鈕固定在螢幕下方；在題目卡上往左滑也能到下一題。</li>\n</ul>", "zhs": "<h2>使用说明</h2>\n<p>复习《時代華語》的<b>生词</b>、<b>语法</b>和<b>课文</b>。学习纪录（答对答错、设定）会存在这台装置上，并同步到你的 claude.ai 账号，笔电和手机都能接着练（标题旁的 ☁）。</p>\n<h3>📚 生词</h3>\n<ul>\n<li><b>生词表</b>：依课查看生词，可用汉字、拼音（可不标声调）或意思搜寻；按 🔊 听发音。</li>\n<li><b>生词卡</b>：先想，再翻面自己评分；忘记的卡片会再出现。</li>\n<li><b>易混淆词</b>：比较相近的词并练习选词（越南文说明）。</li>\n<li>在生词表点<b>汉字</b>，可以看课本例句和相关词。</li>\n<li><b>练习</b>：选课（或<i>选整册</i>）、题型和题数，再按<b>开始</b>。按“题型”旁的 <b>?</b> 可以看每种题型的说明。</li>\n<li>答错的词会再出现；app 会记住常错的词，方便<b>复习常错的词</b>。每课下方的进度条＝已记熟的比例。</li>\n<li>打开<b>答对自动跳下一题</b>，练习更快。</li>\n</ul>\n<h3>📐 语法</h3>\n<ul>\n<li><b>语法列表</b>：句型、说明和有声音的例句。</li>\n<li><b>练习</b>：排列句子、填空（自动评分）或字卡（写在纸上再自己评分）。</li>\n</ul>\n<h3>🎧 课文</h3>\n<ul>\n<li><b>听课文</b>：按 ▶ 或点任何一句从那里开始播放；⏮ ⏭ 跳上一句／下一句。可开关拼音和意思，调整速度。</li>\n<li><b>课文播完后</b>：停止、重复这课、连续播放或随机一课。</li>\n<li><b>听写</b>：一句一句听，用汉字打出来；漏掉或写错的字会标出来。</li>\n</ul>\n<h3>📒 笔记本</h3>\n<p>你在 Google Sheet 里记的生词会出现在<b>笔记本</b>（只有在 claude.ai 上开启时）。</p>\n<h3>⚙️ 设定</h3>\n<ul>\n<li><b>A− / A+</b>：字的大小 · <b>◐</b>：浅色／深色／自动 · <b>🌐</b>：界面语言（VI、EN、繁中、简中）。</li>\n<li><b>字体</b>：显示繁体或简体。</li>\n</ul>\n<h3>⌨️ 快捷键与 📱 手机</h3>\n<ul>\n<li><b>1–4</b> 选答案 · <b>Enter</b> 下一题 · <b>Space</b> 翻卡。</li>\n<li>在手机上，<b>下一题</b>按钮固定在萤幕下方；在题目卡上往左滑也能到下一题。</li>\n</ul>"};
 (() => {
   const dlg = $('#helpDlg');
   $('#btnHelp').onclick = () => { $('#helpBody').innerHTML = GUIDE[LANG] || GUIDE.vi; dlg.showModal(); $('#helpBody').scrollTop = 0; };
@@ -3347,6 +3399,254 @@ function csGrade(p, exp, lex, key) {
 // Synthetic test (other speaker, one tone swapped): red below 0.3 = ~3 % false alarms, ~88 % of wrong tones caught.
 let CS_TH = [0.3, 0.6];
 // <<< pron
+// >>> cards
+// ---------- word details, flashcards, confusable words ----------
+// Confusable groups: {w: [[word, pinyin, explanation]], q: [[sentence, answer, translation, options?]]} from _tools/confuse.txt.
+const CONF = [{"w":[["會","huì","biết làm nhờ đã học; hoặc \"sẽ\""],["能","néng","có khả năng, đủ điều kiện để làm"],["可以","kěyǐ","được phép; hoặc làm được"]],"q":[["我沒學過游泳，所以不＿游泳。","會","Tôi chưa học bơi nên không biết bơi.",["會","可以"]],["我已經很飽了，不＿再吃了。","能","Tôi no lắm rồi, không thể ăn thêm nữa.",["能","會"]]]},{"w":[["想","xiǎng","muốn (mới là ý nghĩ, nói nhẹ); nhớ ai, nhớ nơi nào"],["要","yào","muốn (đã quyết); cần, phải; mất (thời gian). Phủ định của \"muốn\" là 不想, vì 不要 = đừng"]],"q":[["來臺灣一年了，我很＿家。","想","Đến Đài Loan một năm rồi, tôi rất nhớ nhà."],["從我家到學校＿半個小時。","要","Từ nhà tôi đến trường mất nửa tiếng."]]},{"w":[["不","bù","phủ định thói quen, ý muốn, tính chất, tương lai"],["沒","méi","phủ định việc đã xảy ra, và phủ định 有"]],"q":[["我昨天生病，＿去上課。","沒","Hôm qua tôi ốm, không đi học."],["他是素食者，＿吃肉。","不","Anh ấy ăn chay, không ăn thịt."]]},{"w":[["二","èr","số đếm, số thứ tự, số điện thoại, ngày tháng: 二月, 第二"],["兩","liǎng","hai + lượng từ: 兩個, 兩本, 兩點"]],"q":[["我買了＿本書。","兩","Tôi mua hai quyển sách."],["這是我第＿次來臺北。","二","Đây là lần thứ hai tôi đến Đài Bắc."]]},{"w":[["再","zài","lại, thêm lần nữa: việc CHƯA xảy ra"],["又","yòu","lại: việc ĐÃ xảy ra"],["還","hái","vẫn, vẫn còn; còn thêm"]],"q":[["你昨天遲到，今天怎麼＿遲到了？","又","Hôm qua bạn đến muộn, sao hôm nay lại muộn nữa?"],["我沒聽清楚，請你＿說一次。","再","Tôi nghe không rõ, xin nói lại lần nữa."],["都十點了，他＿在睡覺。","還","Đã mười giờ rồi mà anh ấy vẫn đang ngủ."]]},{"w":[["就","jiù","xảy ra sớm, nhanh, dễ hơn mong đợi"],["才","cái","mãi mới: muộn, chậm, khó hơn mong đợi (cuối câu không thêm 了)"]],"q":[["電影七點開始，他八點＿到。","才","Phim chiếu lúc bảy giờ, tám giờ anh ấy mới đến."],["她很聰明，學一次＿會了。","就","Cô ấy thông minh, học một lần là biết ngay."]]},{"w":[["剛","gāng","vừa mới: đứng sát trước động từ, đi được với khoảng thời gian (剛來兩天)"],["剛才","gāngcái","lúc nãy: từ chỉ thời gian, đứng được đầu câu, có thể đi với 沒"],["剛剛","gānggāng","vừa nãy: dùng được theo cả hai kiểu trên"]],"q":[["他＿來臺灣兩個星期，還不習慣。","剛","Anh ấy vừa đến Đài Loan hai tuần, còn chưa quen.",["剛","剛才"]],["你＿為什麼沒接電話？","剛才","Lúc nãy sao bạn không nghe máy?",["剛","剛才"]]]},{"w":[["以後","yǐhòu","sau khi (đứng sau mệnh đề); sau này (tương lai)"],["後來","hòulái","về sau: chỉ kể chuyện quá khứ"],["然後","ránhòu","rồi, sau đó: nối các bước, hay đi với 先"]],"q":[["我先洗澡，＿去睡覺。","然後","Tôi tắm trước, rồi đi ngủ."],["他以前住臺北，＿搬到高雄了。","後來","Trước đây anh ấy ở Đài Bắc, về sau chuyển đến Cao Hùng.",["後來","以後"]],["下課＿，我們一起去吃飯吧。","以後","Tan học xong mình cùng đi ăn nhé."]]},{"w":[["知道","zhīdào","biết một thông tin, một sự việc"],["認識","rènshi","quen, biết mặt một người; biết (chữ, đường)"],["了解","liǎojiě","hiểu rõ, hiểu sâu"]],"q":[["你＿銀行在哪裡嗎？","知道","Bạn có biết ngân hàng ở đâu không?"],["我們是在學校＿的。","認識","Chúng tôi quen nhau ở trường."]]},{"w":[["看","kàn","hành động nhìn, xem, đọc"],["看見","kànjiàn","nhìn thấy (đã có kết quả)"],["看到","kàndào","nhìn thấy, như 看見, dùng nhiều trong khẩu ngữ"]],"q":[["我每天晚上都＿電視。","看","Tối nào tôi cũng xem tivi.",["看","看見"]],["我在路上＿老師了，可是他沒注意到我。","看見","Tôi thấy thầy trên đường, nhưng thầy không để ý thấy tôi.",["看","看見"]]]},{"w":[["聽","tīng","hành động nghe"],["聽見","tīngjiàn","nghe thấy (đã có kết quả)"]],"q":[["我喜歡一邊跑步一邊＿音樂。","聽","Tôi thích vừa chạy bộ vừa nghe nhạc."],["外面太吵，我沒＿你叫我。","聽見","Ngoài kia ồn quá, tôi không nghe thấy bạn gọi."]]},{"w":[["覺得","juéde","thấy, cảm thấy; nêu ý kiến nhẹ nhàng"],["認為","rènwéi","cho rằng: ý kiến có suy nghĩ, trang trọng hơn"],["以為","yǐwéi","cứ tưởng là: nghĩ vậy nhưng SAI"]],"q":[["我＿今天是星期天，原來是星期六！","以為","Tôi cứ tưởng hôm nay Chủ nhật, hoá ra là thứ Bảy!"],["我＿有點冷，可以關窗戶嗎？","覺得","Tôi thấy hơi lạnh, đóng cửa sổ được không?",["覺得","以為"]]]},{"w":[["一起","yìqǐ","cùng nhau (làm gì)"],["一樣","yíyàng","giống nhau, như nhau"]],"q":[["我們週末＿去爬山吧！","一起","Cuối tuần mình cùng đi leo núi nhé!"],["這兩件衣服的顏色＿。","一樣","Màu của hai bộ quần áo này giống nhau."]]},{"w":[["都","dōu","đều: gộp những gì đứng trước nó"],["也","yě","cũng: thêm một người, một việc nữa"]],"q":[["我是越南人，他＿是越南人。","也","Tôi là người Việt, anh ấy cũng là người Việt."],["我們三個人＿是學生。","都","Cả ba chúng tôi đều là học sinh."]]},{"w":[["或是","huòshì","hoặc: dùng trong câu kể"],["還是","háishì","hay là: dùng trong câu hỏi lựa chọn"]],"q":[["你要喝茶＿咖啡？","還是","Bạn uống trà hay cà phê?"],["週末我常在家看書＿聽音樂。","或是","Cuối tuần tôi hay ở nhà đọc sách hoặc nghe nhạc."]]},{"w":[["給","gěi","đưa cho; \"cho\" (giới từ)"],["送","sòng","tặng; giao đến; tiễn, đưa ai đi"],["寄","jì","gửi (qua bưu điện, email)"]],"q":[["我要去郵局＿一封信。","寄","Tôi phải ra bưu điện gửi một lá thư."],["朋友要回國了，我去機場＿他。","送","Bạn sắp về nước, tôi ra sân bay tiễn."]]},{"w":[["借","jiè","mượn; cho mượn (借給)"],["還","huán","trả lại (đọc huán, không phải hái)"]],"q":[["我忘了帶筆，可以跟你＿一枝嗎？","借","Tôi quên mang bút, mượn bạn một cây được không?"],["這本書看完了，我要拿去圖書館＿。","還","Đọc xong quyển này rồi, tôi phải đem trả thư viện."]]},{"w":[["帶","dài","mang theo bên mình; dẫn ai đi"],["拿","ná","cầm bằng tay; lấy"]],"q":[["星期天我要＿孩子去動物園。","帶","Chủ nhật tôi sẽ dẫn con đi sở thú."],["他手上＿著一杯咖啡。","拿","Tay anh ấy đang cầm một cốc cà phê."]]},{"w":[["穿","chuān","mặc quần áo; đi giày, tất"],["戴","dài","đội, đeo: mũ, kính, đồng hồ, khẩu trang"]],"q":[["太陽很大，你最好＿帽子。","戴","Nắng to lắm, bạn nên đội mũ."],["今天很冷，要多＿一件衣服。","穿","Hôm nay lạnh, phải mặc thêm một chiếc áo."]]},{"w":[["坐","zuò","ngồi; đi (xe, tàu, máy bay)"],["搭","dā","đi phương tiện công cộng, đi nhờ xe; rất hay dùng ở Đài Loan"],["騎","qí","cưỡi, đi xe hai bánh: 腳踏車, 機車"],["開","kāi","lái (ô tô); mở"]],"q":[["我每天＿腳踏車上學。","騎","Ngày nào tôi cũng đi xe đạp đến trường."],["從這裡＿捷運去比較快。","搭","Từ đây đi tàu điện nhanh hơn.",["搭","騎","開"]]]},{"w":[["從","cóng","từ: điểm bắt đầu"],["離","lí","cách: khoảng cách giữa hai nơi"],["往","wǎng","về phía, theo hướng"]],"q":[["我家＿學校很近。","離","Nhà tôi cách trường rất gần."],["我＿早上八點開始上課。","從","Tôi học từ tám giờ sáng."],["到了路口，請＿右轉。","往","Đến ngã tư, xin rẽ sang phải.",["往","離"]]]},{"w":[["房子","fángzi","căn nhà (toà nhà)"],["房間","fángjiān","căn phòng"],["家","jiā","nhà, gia đình, nơi mình sống"]],"q":[["我的＿裡只有一張床和一張書桌。","房間","Trong phòng tôi chỉ có một cái giường và một cái bàn học.",["房間","房子"]],["時間不早了，我要回＿了。","家","Muộn rồi, tôi phải về nhà."]]},{"w":[["高興","gāoxìng","vui vì một việc cụ thể"],["開心","kāixīn","vui, thoải mái; khẩu ngữ"],["快樂","kuàilè","vui vẻ, hạnh phúc; dùng trong lời chúc"]],"q":[["祝你生日＿！","快樂","Chúc bạn sinh nhật vui vẻ!"],["很＿認識你。","高興","Rất vui được quen bạn.",["高興","快樂"]]]},{"w":[["容易","róngyì","dễ; dễ bị, dễ xảy ra"],["簡單","jiǎndān","đơn giản, không phức tạp"]],"q":[["天氣變冷了，很＿感冒。","容易","Trời trở lạnh, rất dễ bị cảm."],["他的房間很＿，只有一張床。","簡單","Phòng anh ấy rất đơn giản, chỉ có một cái giường."]]},{"w":[["難","nán","khó (tính từ)"],["困難","kùnnán","khó khăn, thường là danh từ"]],"q":[["這課的生字很＿寫。","難","Từ mới bài này rất khó viết."],["如果你有＿，可以來找我幫忙。","困難","Nếu gặp khó khăn, cứ đến tìm tôi giúp."]]},{"w":[["很","hěn","rất; còn để nối chủ ngữ với tính từ"],["太","tài","quá: 太…了, thường là vượt mức"],["真","zhēn","thật là: câu cảm thán, KHÔNG dùng trước tính từ + 的 + danh từ"],["非常","fēicháng","vô cùng: mạnh hơn 很"]],"q":[["這件衣服＿貴了，我不買。","太","Cái áo này đắt quá, tôi không mua."],["他是一個＿好的老師。","很","Ông ấy là một thầy giáo rất tốt.",["很","真","太"]]]},{"w":[["幾","jǐ","mấy: số nhỏ (khoảng dưới 10), phải có lượng từ"],["多少","duōshǎo","bao nhiêu: số bất kỳ, lượng từ có thể bỏ"],["多","duō","hỏi mức độ: 多大, 多高, 多久"]],"q":[["你弟弟今年＿大？","多","Em trai bạn năm nay bao nhiêu tuổi?"],["這本書＿錢？","多少","Quyển sách này bao nhiêu tiền?"],["現在＿點？","幾","Bây giờ mấy giờ?"]]},{"w":[["年","nián","năm (khoảng thời gian, năm lịch); không cần lượng từ"],["歲","suì","tuổi"]],"q":[["我弟弟今年十＿。","歲","Em trai tôi năm nay mười tuổi."],["我學了兩＿中文。","年","Tôi học tiếng Trung hai năm rồi."]]},{"w":[["小時","xiǎoshí","tiếng, giờ (khoảng thời gian)"],["點","diǎn","giờ (trên đồng hồ)"],["分鐘","fēnzhōng","phút (khoảng thời gian)"],["分","fēn","phút (trên đồng hồ); điểm số"]],"q":[["我每天睡八個＿。","小時","Mỗi ngày tôi ngủ tám tiếng."],["我們晚上七＿見面。","點","Bảy giờ tối mình gặp nhau."],["走路去只要十＿。","分鐘","Đi bộ chỉ mất mười phút.",["分鐘","點"]]]},{"w":[["幫","bāng","giúp + người + làm gì"],["幫忙","bāngmáng","giúp một tay; KHÔNG có tân ngữ phía sau (幫我的忙)"],["幫助","bāngzhù","giúp đỡ; hay làm danh từ: 有幫助"]],"q":[["你可以＿我開門嗎？","幫","Bạn mở cửa giúp tôi được không?",["幫","幫忙"]],["運動對健康很有＿。","幫助","Vận động rất có ích cho sức khoẻ."]]},{"w":[["請","qǐng","mời, xin; nhờ"],["問","wèn","hỏi"],["請問","qǐngwèn","xin hỏi: câu mở đầu lịch sự"]],"q":[["＿坐，要喝茶嗎？","請","Mời ngồi, bạn uống trà không?"],["我想＿老師一個問題。","問","Tôi muốn hỏi thầy một câu."],["＿，捷運站怎麼走？","請問","Xin hỏi, đến ga tàu điện đi thế nào?"]]},{"w":[["說","shuō","nói (nội dung gì, tiếng gì)"],["告訴","gàosù","bảo, kể cho + NGƯỜI"],["聊天","liáotiān","nói chuyện phiếm; không có tân ngữ phía sau"]],"q":[["請你＿他明天不用來。","告訴","Nhờ bạn bảo anh ấy mai không cần đến."],["我們一邊喝咖啡一邊＿。","聊天","Chúng tôi vừa uống cà phê vừa tán gẫu.",["聊天","告訴"]],["他會＿三種語言。","說","Anh ấy nói được ba thứ tiếng."]]},{"w":[["的","de","trước danh từ: 我的書"],["得","de","sau động từ, chỉ mức độ: 跑得快"],["地","de","trước động từ, chỉ cách thức: 慢慢地走"]],"q":[["他跑＿很快。","得","Anh ấy chạy rất nhanh."],["這是我姐姐＿手機。","的","Đây là điện thoại của chị tôi."],["她高興＿笑了。","地","Cô ấy vui vẻ cười."]]},{"w":[["把","bǎ","đưa vật bị xử lý lên trước động từ: A 把 B + động từ"],["被","bèi","bị, được: B 被 A + động từ"]],"q":[["我已經＿功課寫完了。","把","Tôi đã làm xong bài tập rồi."],["我的腳踏車＿偷走了。","被","Xe đạp của tôi bị lấy trộm mất rồi."]]},{"w":[["比較","bǐjiào","khá, tương đối; hơn (khi so với cái khác)"],["更","gèng","còn … hơn nữa"],["最","zuì","nhất"]],"q":[["他是我們班＿高的學生。","最","Anh ấy là học sinh cao nhất lớp tôi."],["昨天很冷，今天比昨天＿冷。","更","Hôm qua lạnh, hôm nay còn lạnh hơn hôm qua."]]},{"w":[["每","měi","mỗi, mọi: tất cả đều như nhau (每天都)"],["各","gè","các, từng: mỗi cái một khác (各種)"]],"q":[["我＿天都運動。","每","Ngày nào tôi cũng vận động."],["水果店裡有＿種水果。","各","Trong cửa hàng có các loại trái cây."]]},{"w":[["應該","yīnggāi","nên; chắc là"],["必須","bìxū","phải, bắt buộc"],["一定","yídìng","nhất định, chắc chắn"],["得","děi","phải (khẩu ngữ, đọc děi)"]],"q":[["天這麼黑，＿快下雨了。","應該","Trời tối thế này, chắc sắp mưa rồi.",["應該","必須"]],["你放心，我＿會來！","一定","Bạn yên tâm, tôi nhất định sẽ đến!",["一定","必須"]]]},{"w":[["可能","kěnéng","có thể (khả năng); còn làm tính từ, danh từ"],["也許","yěxǔ","có lẽ"],["大概","dàgài","chắc là; khoảng chừng (đi với con số)"]],"q":[["他不＿一個人吃完十碗飯。","可能","Anh ấy không thể nào một mình ăn hết mười bát cơm."]]},{"w":[["出來","chūlái","ra, hướng VỀ phía người nói"],["出去","chūqù","ra, RỜI XA người nói"]],"q":[["外面雨很大，我們別＿了。","出去","Ngoài trời mưa to, mình đừng ra ngoài nữa."],["我在門口等你，你快＿！","出來","Tôi đợi ở cửa, bạn ra đây nhanh lên!"]]},{"w":[["起來","qǐlái","dậy, lên; động từ + 起來 = trông có vẻ, nghe có vẻ"],["下來","xiàlái","xuống; chuyển từ động sang tĩnh"]],"q":[["你看＿很累，早點休息吧。","起來","Trông bạn mệt quá, nghỉ sớm đi."],["紅燈了，車子慢慢停了＿。","下來","Đèn đỏ, xe từ từ dừng lại."]]},{"w":[["經驗","jīngyàn","kinh nghiệm (danh từ)"],["經過","jīngguò","đi ngang qua; trải qua"]],"q":[["她教書教了十年，很有＿。","經驗","Cô ấy dạy học mười năm, rất có kinh nghiệm."],["我每天上班都會＿那家書店。","經過","Ngày nào đi làm tôi cũng đi ngang hiệu sách đó."]]},{"w":[["發現","fāxiàn","phát hiện ra"],["發生","fāshēng","xảy ra"]],"q":[["前面好多人，＿什麼事了？","發生","Đằng trước đông người quá, xảy ra chuyện gì thế?"],["回家以後，我＿錢包不見了。","發現","Về đến nhà, tôi phát hiện ví mất rồi."]]},{"w":[["關心","guānxīn","quan tâm (đến ai)"],["擔心","dānxīn","lo lắng"],["小心","xiǎoxīn","cẩn thận"],["放心","fàngxīn","yên tâm"]],"q":[["路上車很多，過馬路要＿。","小心","Đường nhiều xe, qua đường phải cẩn thận."],["這麼晚了他還沒回家，媽媽很＿。","擔心","Muộn thế này anh ấy chưa về, mẹ rất lo."],["我會照顧他，你＿吧。","放心","Tôi sẽ chăm sóc anh ấy, bạn cứ yên tâm."]]},{"w":[["注意","zhùyì","chú ý, để ý"],["小心","xiǎoxīn","cẩn thận để tránh nguy hiểm, sai sót"]],"q":[["我沒＿他今天穿什麼衣服。","注意","Tôi không để ý hôm nay anh ấy mặc gì."],["湯很燙，＿一點！","小心","Canh nóng lắm, cẩn thận!"]]},{"w":[["生氣","shēngqì","tức giận"],["難過","nánguò","buồn"]],"q":[["他的狗死了，他很＿。","難過","Con chó của anh ấy chết, anh ấy rất buồn."],["弟弟把我的手機弄壞了，我很＿。","生氣","Em trai làm hỏng điện thoại của tôi, tôi rất giận."]]},{"w":[["打算","dǎsuàn","định, dự định (khẩu ngữ)"],["決定","juédìng","quyết định, đã chốt"],["計畫","jìhuà","kế hoạch, lên kế hoạch cụ thể"]],"q":[["我想了很久，最後＿不去了。","決定","Tôi nghĩ rất lâu, cuối cùng quyết định không đi nữa."]]},{"w":[["變","biàn","trở nên + tính từ"],["變成","biànchéng","biến thành + danh từ"]],"q":[["十一月了，天氣＿冷了。","變","Tháng mười một rồi, trời trở lạnh."],["幾年不見，她從小女孩＿大人了。","變成","Mấy năm không gặp, cô bé đã thành người lớn."]]},{"w":[["只","zhǐ","chỉ: đứng trước động từ"],["只有","zhǐyǒu","chỉ có; \"chỉ khi\" (đi với 才)"],["只要","zhǐyào","chỉ cần (đi với 就)"]],"q":[["＿努力，就會成功。","只要","Chỉ cần cố gắng là sẽ thành công."],["這件事＿他一個人知道。","只有","Việc này chỉ có một mình anh ấy biết."]]},{"w":[["畢業","bìyè","tốt nghiệp"],["結束","jiéshù","kết thúc (sự kiện, buổi học, phim)"]],"q":[["會議幾點＿？","結束","Cuộc họp mấy giờ kết thúc?"],["他大學＿以後就去工作了。","畢業","Tốt nghiệp đại học xong anh ấy đi làm luôn."]]},{"w":[["一直","yìzhí","liên tục, suốt; đi thẳng"],["總是","zǒngshì","luôn luôn, lần nào cũng vậy"],["從來","cónglái","từ trước đến nay; hầu như luôn đi với 不 / 沒"]],"q":[["他從早上到現在＿在睡覺。","一直","Anh ấy ngủ suốt từ sáng đến giờ."],["他很準時，＿不遲到。","從來","Anh ấy rất đúng giờ, chưa bao giờ đến muộn.",["從來","總是"]]]},{"w":[["熱鬧","rènào","náo nhiệt, đông vui (khen)"],["吵","chǎo","ồn ào (chê); cãi nhau"]],"q":[["過年的時候，街上很＿，大家都很開心。","熱鬧","Dịp Tết đường phố rất đông vui, ai cũng vui vẻ."],["外面太＿了，我睡不著。","吵","Ngoài kia ồn quá, tôi không ngủ được."]]},{"w":[["身體","shēntǐ","cơ thể; sức khoẻ"],["健康","jiànkāng","khoẻ mạnh; sức khoẻ"]],"q":[["祝您＿健康！","身體","Chúc ông/bà mạnh khoẻ!"],["早睡早起比較＿。","健康","Ngủ sớm dậy sớm thì khoẻ hơn."]]},{"w":[["買","mǎi","mua (thanh 3)"],["賣","mài","bán (thanh 4)"]],"q":[["那家店＿的水果很新鮮，客人很多。","賣","Trái cây cửa hàng đó bán rất tươi, khách rất đông."],["我要去超市＿牛奶。","買","Tôi đi siêu thị mua sữa."]]},{"w":[["換","huàn","đổi cái này lấy cái khác"],["改","gǎi","sửa, chỉnh lại"]],"q":[["這件太小了，可以＿大一點的嗎？","換","Cái này nhỏ quá, đổi cái to hơn được không?"],["老師幫我＿作文。","改","Cô giáo sửa bài văn cho tôi."]]},{"w":[["留","liú","ở lại; để lại, giữ lại (có chủ ý)"],["剩","shèng","còn thừa lại"]],"q":[["錢快花完了，只＿下十塊。","剩","Tiền sắp tiêu hết, chỉ còn mười đồng."],["他不在，您要＿話嗎？","留","Anh ấy không có ở đây, ông/bà có muốn để lại lời nhắn không?"]]},{"w":[["停","tíng","dừng lại; đỗ (xe)"],["站","zhàn","đứng; trạm, ga"]],"q":[["雨＿了，我們走吧。","停","Mưa tạnh rồi, mình đi thôi."],["公車上沒有位子，我只好＿著。","站","Trên xe buýt hết chỗ, tôi đành đứng."]]},{"w":[["花","huā","tiêu, tốn (tiền, thời gian); hoa"],["用","yòng","dùng, sử dụng"]],"q":[["這個週末我＿了三千塊。","花","Cuối tuần này tôi tiêu ba nghìn đồng."],["我可以＿你的電腦嗎？","用","Tôi dùng máy tính của bạn được không?"]]},{"w":[["怕","pà","sợ"],["恐怕","kǒngpà","e rằng: đoán một việc không hay"]],"q":[["弟弟很＿狗。","怕","Em trai tôi rất sợ chó."],["已經這麼晚了，他＿不會來了。","恐怕","Muộn thế này rồi, e là anh ấy không đến đâu."]]},{"w":[["重要","zhòngyào","quan trọng (tính từ)"],["重視","zhòngshì","coi trọng (động từ)"]],"q":[["健康比錢更＿。","重要","Sức khoẻ quan trọng hơn tiền."],["父母很＿孩子的教育。","重視","Bố mẹ rất coi trọng việc học của con."]]},{"w":[["建議","jiànyì","đề nghị, khuyên; lời khuyên cụ thể"],["意見","yìjiàn","ý kiến; chỉ là danh từ"]],"q":[["醫生＿我多休息。","建議","Bác sĩ khuyên tôi nghỉ ngơi nhiều."]]},{"w":[["消息","xiāoxí","tin, thông tin"],["新聞","xīnwén","tin tức, thời sự (\"tân văn\")"]],"q":[["告訴你一個好＿：我考上了！","消息","Báo bạn một tin vui: tôi thi đỗ rồi!"],["爸爸每天晚上都看電視＿。","新聞","Tối nào bố cũng xem thời sự trên tivi."]]},{"w":[["流行","liúxíng","thịnh hành, đang mốt"],["有名","yǒumíng","nổi tiếng"]],"q":[["他是一位很＿的作家。","有名","Ông ấy là một nhà văn rất nổi tiếng."],["今年很＿穿這種鞋子。","流行","Năm nay rất mốt đi loại giày này."]]}];
+const CONF_BY = new Map();
+CONF.forEach(g => g.w.forEach(x => { if (!CONF_BY.has(x[0])) CONF_BY.set(x[0], []); CONF_BY.get(x[0]).push([g, x]); }));
+const pyKey = s => s.toLowerCase().normalize('NFC').replace(/[^\p{L}]/gu, '');
+// Groups a word belongs to. One-character homographs (還 hái / huán, 得 de / děi) must also match in pinyin.
+function confOf(w) {
+  const out = new Set();
+  forms(w.t).forEach(f => (CONF_BY.get(f) || []).forEach(([g, x]) => {
+    if (f.length > 1 || !w.p.trim() || forms(w.p).some(p => pyKey(p) === pyKey(x[1]))) out.add(g);
+  }));
+  return [...out];
+}
+const confRows = (g, cur) => g.w.map(([z, p, d]) => `<div class="cf-row${cur && cur.includes(z) ? ' cur' : ''}"><button type="button" class="cf-w" data-tts="${esc(z)}"><span class="han">${esc(z)}</span><span class="py">${esc(p)}</span></button><span>${esc(d)}</span></div>`).join('');
+function confHtml(w) {
+  const gs = confOf(w);
+  if (!gs.length) return '';
+  return `<div class="cf-box" data-noi18n><b>⚖️ ${PT('Dễ nhầm', 'Easily confused')}</b>${gs.map(g => confRows(g, forms(w.t))).join('<hr>')}</div>`;
+}
+
+// Example sentences: every grammar and textbook sentence, cut into words by longest match so 會 is not found inside 機會.
+let EX_IDX = null;
+function exIndex() {
+  if (EX_IDX && EX_IDX.n === V.length) return EX_IDX;
+  const words = new Set(), by = new Map(), S = [];
+  V.forEach(w => forms(w.t).forEach(f => f && words.add(f)));
+  const max = Math.max(...[...words].map(x => x.length));
+  GRAM.forEach(p => p.s.forEach(s => { if (!s.z.includes('→')) S.push({ z: zPlain(s.z), y: s.y, v: s.v, e: s.e, l: p.l }); }));
+  TEXTS.forEach(t => t.lines.forEach(l => {
+    const z = l.c.map(c => c[2]).join('');
+    if (z.length <= 60) S.push({ z, y: l.c.map(c => c[3]).join(' '), v: l.v, e: l.e, l: t.l, a: t.audio, from: l.c[0][0], to: l.c[l.c.length - 1][1] });
+  }));
+  S.forEach((s, id) => {
+    s.id = id;
+    for (let i = 0; i < s.z.length;) {
+      let n = Math.min(max, s.z.length - i);
+      while (n > 1 && !words.has(s.z.substr(i, n))) n--;
+      const t = s.z.substr(i, n);
+      if (words.has(t)) { if (!by.has(t)) by.set(t, []); const L = by.get(t); if (!L.length || L[L.length - 1][0] !== s) L.push([s, i]); }
+      i += n;
+    }
+  });
+  return EX_IDX = { n: V.length, by, S };
+}
+function examplesOf(w, k) {
+  const { by } = exIndex(), seen = new Set();
+  let L = forms(w.t).flatMap(f => (by.get(f) || []).map(([s, i]) => ({ s, i, n: f.length })));
+  // Same characters, different reading: keep only sentences whose pinyin has this word's reading.
+  if (V.some(x => x !== w && x.p.trim() && w.p.trim() && forms(x.t).some(f => forms(w.t).includes(f)) && pyKey(x.p) !== pyKey(w.p)))
+    L = L.filter(x => forms(w.p).some(p => x.s.y.toLowerCase().split(/[\s,.?!:;，。？！、…]+/).some(t => pyKey(t) === pyKey(p)) || (w.t.length > 1 && pyKey(x.s.y).includes(pyKey(p)))));
+  L = L.filter(x => x.s.z.length > x.n + 2 && !seen.has(x.s.z) && seen.add(x.s.z));
+  const cost = x => Math.abs(x.s.z.length - 12) + (x.s.l === w.l ? 0 : 8) + (w.l !== NOTE && x.s.l > w.l ? 10 : 0);
+  return L.sort((a, b) => cost(a) - cost(b)).slice(0, k);
+}
+const exHtml = L => L.map(({ s, i, n }) => `<div class="wx"><div class="z han">${esc(s.z.slice(0, i))}<mark>${esc(s.z.substr(i, n))}</mark>${esc(s.z.slice(i + n))} <button class="speak" type="button" data-ex="${s.id}" aria-label="${PT('Nghe câu này', 'Play this sentence')}">${SPK}</button></div><div class="y py">${esc(s.y)}</div><div class="m">${esc(LANG === 'vi' ? s.v : s.e || s.v)}</div></div>`).join('');
+
+// Other vocabulary words that share a character: 電 → 電視, 電話, 電影.
+function relatedHtml(w) {
+  const skip = '的了不一子是有個們這那兒';
+  const rows = [...new Set(forms(w.t).join(''))].filter(c => /[\u4e00-\u9fff]/.test(c) && !skip.includes(c)).map(c => {
+    const seen = new Set(forms(w.t)), out = [];
+    for (const x of V) { const t = forms(x.t)[0]; if (t.length < 2 || t.length > 4 || !t.includes(c) || seen.has(t)) continue; seen.add(t); out.push(x); if (out.length === 4) break; }
+    return out.length ? `<div class="wr"><b class="han">${esc(c)}</b><span>${out.map(x => `<button type="button" class="linkbtn" data-word="${x.id}"><span class="han">${esc(hz(x))}</span></button> <small>${esc(LANG === 'vi' ? x.v : x.e)}</small>`).join(' · ')}</span></div>` : '';
+  }).join('');
+  return rows ? `<div class="wsec"><b>🔗 ${PT('Từ cùng chữ', 'Words sharing a character')}</b>${rows}</div>` : '';
+}
+function detailHtml(w) {
+  const ex = examplesOf(w, 3);
+  return `${hvLine(w)}
+    ${w.ex ? `<div class="ex">${PT('Ví dụ của bạn', 'Your example')}: <span class="han">${esc(w.ex)}</span></div>` : ''}
+    ${w.note ? `<div class="ex">${PT('Ghi chú', 'Note')}: ${esc(w.note)}</div>` : ''}
+    ${ex.length ? `<div class="wsec"><b>📖 ${PT('Câu trong sách', 'In the textbook')}</b>${exHtml(ex)}</div>` : ''}
+    ${confHtml(w)}${relatedHtml(w)}`;
+}
+const wordHead = w => `<div class="whead"><div class="han big">${hzBoth(w)}</div><div class="py">${esc(w.p)} <button class="speak" type="button" data-tts="${esc(forms(w.t)[0])}" aria-label="${PT('Nghe phát âm', 'Play')}">${SPK}</button></div><div class="mean">${meanHtml(w)}</div><div class="hint">${esc(w.c)} · ${lessonName(w.l)}</div></div>`;
+function openWord(w) {
+  const d = $('#wordDlg');
+  d.innerHTML = `<button class="helpclose" type="button" data-wclose aria-label="${PT('Đóng', 'Close')}">✕</button><div class="wbody">${wordHead(w)}${detailHtml(w)}</div>`;
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+// Textbook sentences play the book's own recording; grammar sentences use the device voice.
+const exAudio = new Audio();
+let exEnd = 0;
+exAudio.ontimeupdate = () => { if (exEnd && exAudio.currentTime >= exEnd) { exEnd = 0; exAudio.pause(); } };
+function playEx(s) {
+  exAudio.pause(); tAudio.pause();
+  if (!s.a) return speakText(s.z);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  exEnd = 0;
+  exAudio.src = s.a;
+  exAudio.playbackRate = prefs.speed || 1;
+  const go = () => { exAudio.currentTime = Math.max(0, s.from - .05); exEnd = s.to + .12; };
+  exAudio.onloadedmetadata = go;
+  exAudio.play().catch(e => { if (e.name !== 'AbortError') speakText(s.z); });
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'wordDlg' || e.target.closest('[data-wclose]')) return $('#wordDlg').close();
+  const x = e.target.closest('[data-ex]'); if (x) return playEx(exIndex().S[+x.dataset.ex]);
+  const t = e.target.closest('[data-tts]'); if (t) { exAudio.pause(); return speakText(t.dataset.tts); }
+  const w = e.target.closest('[data-word]'); if (w && V[+w.dataset.word]) openWord(V[+w.dataset.word]);
+});
+$('#wordDlg').addEventListener('close', () => exAudio.pause());
+
+// ---------- flashcards ----------
+const fp = Object.assign({ front: 'zh', n: 20, src: 'smart' }, store.get(PK('fprefs'), {}));
+let FC = null;
+function fcPool() {
+  const p = pool();
+  if (fp.src === 'new') return p.filter(w => { const s = st(w); return !(s.r + s.w); });
+  if (fp.src === 'weak') return p.filter(weak);
+  return p;
+}
+function fcPick() {
+  let L = shuffle(fcPool());
+  // Smart order: often wrong, then new, then not yet solid, then the solid ones seen longest ago.
+  const rank = w => { const s = st(w); return weak(w) ? 0 : !(s.r + s.w) ? 1 : mastered(w) ? 3 : 2; };
+  if (fp.src === 'smart') L.sort((a, b) => rank(a) - rank(b) || (rank(a) === 3 ? (st(a).t || 0) - (st(b).t || 0) : 0));
+  return shuffle(fp.n ? L.slice(0, fp.n) : L);
+}
+function fcStart(list) {
+  if (!list.length) return;
+  FC = { items: list.map(w => ({ w, tries: 0 })), i: 0, base: list.length, done: 0, flip: false, first: new Map() };
+  renderCards(); window.scrollTo(0, 0);
+}
+function renderCards() {
+  const box = $('#viewCards');
+  if (!FC) {
+    const n = fcPool().length, k = fp.n ? Math.min(fp.n, n) : n;
+    const sel = (id, val, items) => `<select id="${id}" class="sel">${items.map(([v, l]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    box.innerHTML = `<div class="sec"><h2>${PT('Chọn bài', 'Lessons')} <span class="links"><button class="linkbtn" data-fall="1">${PT('Tất cả', 'All')}</button><button class="linkbtn" data-fall="0">${PT('Bỏ chọn', 'None')}</button></span></h2>
+        <div class="lessons small" id="fcChips">${bookChips(allLessons(), l => `<button class="chip${l === NOTE ? ' note' : ''}" aria-pressed="${prefs.lessons.includes(l)}" data-l="${l}"><b>${chipLabel(l)}</b></button>`, l => prefs.lessons.includes(l))}</div></div>
+      <div class="sec"><h2>${PT('Tuỳ chọn', 'Options')}</h2><div class="menubar">
+        <div class="field"><label for="fcFront">${PT('Mặt trước', 'Front')}</label>${sel('fcFront', fp.front, [['zh', PT('Chữ Hán', 'Characters')], ['vi', PT('Nghĩa', 'Meaning')], ['listen', PT('Nghe', 'Audio')]])}</div>
+        <div class="field"><label for="fcSrc">${PT('Lấy từ', 'Words')}</label>${sel('fcSrc', fp.src, [['smart', PT('Hay sai + mới trước', 'Weak + new first')], ['new', PT('Chỉ từ mới', 'New only')], ['weak', PT('Chỉ từ hay sai', 'Weak only')], ['all', PT('Ngẫu nhiên', 'Random')]])}</div>
+        <div class="field"><label for="fcN">${PT('Số thẻ', 'Cards')}</label>${sel('fcN', fp.n, [[10, 10], [20, 20], [40, 40], [0, PT('Tất cả', 'All')]])}</div></div></div>
+      <div class="start"><button class="btn primary" data-fstart${k ? '' : ' disabled'}>${k ? PT(`Bắt đầu · ${k} thẻ`, `Start · ${k} cards`) : PT('Không có từ phù hợp', 'No matching words')}</button><span class="hint">${PT('Đoán trong đầu, lật thẻ rồi tự chấm. Thẻ chưa nhớ sẽ hiện lại.', 'Recall, flip, then grade yourself. Forgotten cards come back.')}</span></div>`;
+    return;
+  }
+  if (FC.i >= FC.items.length) {
+    const f = [...FC.first.entries()], by = g => f.filter(([, x]) => x === g).map(([w]) => w), miss = [...by(0), ...by(1)];
+    box.innerHTML = `<div class="score"><div class="big">${by(2).length}<small>/${f.length}</small></div><div><b>${PT('thẻ nhớ ngay lần đầu', 'cards recalled first time')}</b><p>${PT(`${by(1).length} mang máng · ${by(0).length} chưa nhớ`, `${by(1).length} unsure · ${by(0).length} forgotten`)}</p></div></div>
+      ${miss.length ? `<div class="sec"><h2>${PT('Cần xem lại', 'To review')} (${miss.length})</h2><div class="tablewrap"><table><tbody>${miss.map(rowHtml).join('')}</tbody></table></div></div>` : ''}
+      <div class="start">${miss.length ? `<button class="btn primary" data-fagain>${PT('Ôn lại các thẻ này', 'Review these')}</button>` : ''}<button class="btn" data-fstart>${PT('Lượt mới', 'New round')}</button><button class="btn ghost" data-fquit>${PT('Về trang chọn', 'Back')}</button></div>`;
+    FC.miss = miss;
+    return;
+  }
+  const it = FC.items[FC.i], w = it.w;
+  const front = fp.front === 'vi' ? `<div class="fc-vi">${meanHtml(w)}</div>` : fp.front === 'listen' ? `<button class="speak big" type="button" data-tts="${esc(forms(w.t)[0])}" aria-label="${PT('Nghe', 'Play')}">${SPK}</button>` : hanBox(w);
+  box.innerHTML = `<div class="qbar"><button class="btn ghost" data-fquit style="padding:6px 10px">✕ ${PT('Dừng', 'Stop')}</button><div class="prog"><i style="width:${FC.done / FC.base * 100}%"></i></div><span class="count">${FC.done}/${FC.base}${it.tries ? ' · ' + PT('xem lại', 'again') : ''}</span></div>
+    ${FC.flip ? `<div class="fc back">${wordHead(w)}${detailHtml(w)}</div>
+      <div class="fc-grade"><button class="btn g0" data-fg="0">${PT('Chưa nhớ', 'Forgot')}</button><button class="btn g1" data-fg="1">${PT('Mang máng', 'Unsure')}</button><button class="btn g2" data-fg="2">${PT('Đã nhớ', 'Got it')}</button></div>`
+    : `<div class="fc front" data-flip>${front}<div class="hint">${esc(w.c)} · ${lessonName(w.l)}</div></div><button class="btn primary" data-flip>${PT('Lật thẻ', 'Flip')}</button>`}
+    <div class="hint kbhint" style="text-align:center">${PT('Phím tắt: Space lật thẻ · 1 / 2 / 3 tự chấm', 'Keys: Space to flip · 1 / 2 / 3 to grade')}</div>`;
+}
+function fcFlip() {
+  FC.flip = true; renderCards();
+  speak(FC.items[FC.i].w);
+}
+function fcGrade(g) {
+  const it = FC.items[FC.i], w = it.w;
+  exAudio.pause();
+  if (!FC.first.has(w)) { FC.first.set(w, g); FC.done++; if (g !== 1) record(w, g === 2); } // "unsure" leaves the saved stats alone
+  else if (g === 0) record(w, false);
+  if (g < 2 && it.tries < 2) FC.items.splice(Math.min(FC.i + (g ? 8 : 4), FC.items.length), 0, { w, tries: it.tries + 1 });
+  FC.i++; FC.flip = false;
+  renderCards(); window.scrollTo(0, 0);
+  if (fp.front === 'listen' && FC.items[FC.i]) speak(FC.items[FC.i].w);
+}
+$('#viewCards').onclick = e => {
+  const q = s => e.target.closest(s);
+  if (q('[data-fg]')) return fcGrade(+q('[data-fg]').dataset.fg);
+  if (q('[data-tts]')) return;
+  if (q('[data-flip]')) return fcFlip();
+  if (q('[data-fagain]')) return fcStart(shuffle(FC.miss));
+  if (q('[data-fstart]')) { fcStart(fcPick()); if (fp.front === 'listen' && FC) speak(FC.items[0].w); return; }
+  if (q('[data-fquit]')) { exAudio.pause(); FC = null; return renderCards(); }
+  if (q('[data-fall]')) prefs.lessons = q('[data-fall]').dataset.fall === '1' ? allLessons() : [];
+  else if (q('[data-book]')) prefs.lessons = toggleBook(prefs.lessons, allLessons(), +q('[data-book]').dataset.book);
+  else if (q('[data-l]')) { const l = +q('[data-l]').dataset.l; prefs.lessons = prefs.lessons.includes(l) ? prefs.lessons.filter(x => x !== l) : [...prefs.lessons, l].sort((a, b) => a - b); }
+  else return;
+  savePrefs(); renderCards();
+};
+$('#viewCards').onchange = e => {
+  const k = { fcFront: 'front', fcSrc: 'src', fcN: 'n' }[e.target.id]; if (!k) return;
+  fp[k] = k === 'n' ? +e.target.value : e.target.value;
+  store.set(PK('fprefs'), fp); renderCards();
+};
+
+// ---------- confusable words ----------
+let CQ = null, cfFind = '';
+const cfNorm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+function cfList() {
+  const q = cfNorm(cfFind.trim());
+  const L = CONF.filter(g => !q || g.w.some(x => x[0].includes(cfFind.trim()) || cfNorm(x[1]).includes(q) || cfNorm(x[2]).includes(q)));
+  $('#cfList').innerHTML = L.map(g => `<div class="cf-card"><h3 class="han">${g.w.map(x => esc(x[0])).join(' / ')}</h3>${confRows(g)}<div class="cf-ex">${g.q.map(([z, a, v]) => `<div><span class="han">${esc(z).replace('＿', `<mark>${esc(a)}</mark>`)}</span> <button class="speak" type="button" data-tts="${esc(z.replace('＿', a))}" aria-label="${PT('Nghe', 'Play')}">${SPK}</button><div class="hint">${esc(v)}</div></div>`).join('')}</div><div><button class="linkbtn" type="button" data-cq="${CONF.indexOf(g)}">${PT('Luyện nhóm này', 'Practise this group')}</button></div></div>`).join('') || `<div class="hint">${PT('Không có nhóm nào khớp.', 'No matching group.')}</div>`;
+}
+function cfStart(items) { CQ = { items: shuffle(items), i: 0, ok: 0, miss: [], picked: null }; renderConf(); window.scrollTo(0, 0); }
+const cfAll = gs => gs.flatMap(g => g.q.map(q => ({ g, q })));
+function renderConf() {
+  const box = $('#viewConf');
+  if (!CQ) {
+    box.innerHTML = `<div class="start"><button class="btn primary" data-cstart="10">${PT('Luyện phân biệt · 10 câu', 'Practise · 10 questions')}</button><button class="btn" data-cstart="0">${PT(`Tất cả ${cfAll(CONF).length} câu`, `All ${cfAll(CONF).length}`)}</button></div>
+      <div class="listtools"><input id="cfFind" type="search" value="${esc(cfFind)}" placeholder="${PT('Tìm chữ Hán, pinyin hoặc nghĩa…', 'Search characters, pinyin or meaning…')}"></div><div id="cfList"></div>`;
+    cfList();
+    $('#cfFind').oninput = e => { cfFind = e.target.value; cfList(); };
+    return;
+  }
+  if (CQ.i >= CQ.items.length) {
+    const gs = [...new Set(CQ.miss.map(x => x.g))];
+    box.innerHTML = `<div class="score"><div class="big">${CQ.ok}<small>/${CQ.items.length}</small></div><div><b>${PT('câu đúng', 'correct')}</b></div></div>
+      ${gs.map(g => `<div class="cf-card">${confRows(g)}</div>`).join('')}
+      <div class="start">${gs.length ? `<button class="btn primary" data-cmiss>${PT('Luyện lại nhóm sai', 'Retry missed groups')}</button>` : ''}<button class="btn" data-cstart="10">${PT('10 câu mới', '10 more')}</button><button class="btn ghost" data-cquit>${PT('Về danh sách', 'Back to list')}</button></div>`;
+    return;
+  }
+  const { g, q: [z, a, v, o] } = CQ.items[CQ.i];
+  const opts = o || g.w.map(x => x[0]), done = CQ.picked !== null, ok = CQ.picked === a;
+  box.innerHTML = `<div class="qbar"><button class="btn ghost" data-cquit style="padding:6px 10px">✕ ${PT('Dừng', 'Stop')}</button><div class="prog"><i style="width:${CQ.i / CQ.items.length * 100}%"></i></div><span class="count">${CQ.i + 1}/${CQ.items.length}</span></div>
+    <div class="qlabel" style="text-align:center">${PT('Chọn từ đúng cho chỗ trống', 'Pick the right word')}</div>
+    <div class="cf-q han">${esc(z).replace('＿', done ? `<mark>${esc(a)}</mark>` : '<span class="blank">　　</span>')}</div>
+    <div class="opts">${opts.map((x, k) => `<button class="optbtn hanopt han${done && x === a ? ' right' : done && x === CQ.picked ? ' wrong' : ''}" data-k="${k + 1}" data-cp="${esc(x)}"${done ? ' disabled' : ''}>${esc(x)}</button>`).join('')}</div>
+    ${done ? `<div class="fb ${ok ? 'ok' : 'no'}"><div class="verdict"><span>${ok ? PT('✓ Đúng', '✓ Correct') : PT('✗ Chưa đúng', '✗ Not quite')}</span></div><div>${esc(v)}</div><div>${confRows(g, [a])}</div><div class="actions"><button class="btn primary" data-cnext>${PT('Câu tiếp →', 'Next →')}</button></div></div>` : ''}`;
+}
+$('#viewConf').onclick = e => {
+  const q = s => e.target.closest(s);
+  if (q('[data-cp]')) {
+    const it = CQ.items[CQ.i]; CQ.picked = q('[data-cp]').dataset.cp;
+    if (CQ.picked === it.q[1]) CQ.ok++; else CQ.miss.push(it);
+    renderConf(); speakText(it.q[0].replace('＿', it.q[1]));
+    const b = document.querySelector('#viewConf [data-cnext]'); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } else if (q('[data-cnext]')) { CQ.i++; CQ.picked = null; renderConf(); window.scrollTo(0, 0); }
+  else if (q('[data-cq]')) cfStart(cfAll([CONF[+q('[data-cq]').dataset.cq]]));
+  else if (q('[data-cmiss]')) cfStart(cfAll([...new Set(CQ.miss.map(x => x.g))]));
+  else if (q('[data-cstart]')) { const n = +q('[data-cstart]').dataset.cstart, L = shuffle(cfAll(CONF)); cfStart(n ? L.slice(0, n) : L); }
+  else if (q('[data-cquit]')) { CQ = null; renderConf(); }
+};
+document.addEventListener('keydown', e => {
+  if ($('#wordDlg').open || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  if (!$('#viewCards').hidden && FC && FC.i < FC.items.length) {
+    if (!FC.flip && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); fcFlip(); }
+    else if (FC.flip && /^[123]$/.test(e.key)) fcGrade(+e.key - 1);
+  } else if (!$('#viewConf').hidden && CQ && CQ.picked === null && /^[1-9]$/.test(e.key)) {
+    const b = document.querySelectorAll('#viewConf [data-cp]')[+e.key - 1]; if (b) b.click();
+  }
+});
+// <<< cards
 $('#tabText').hidden = !TEXTS.length;
 initBooks(); initSetup(); bindReset(); watchVoices(); renderSub('setup');
 </script>
